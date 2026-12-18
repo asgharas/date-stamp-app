@@ -48,7 +48,7 @@ class StampProcessor(private val context: Context) {
             } finally {
                 stamped.recycle()
             }
-            Result.Saved(publish(temp, OutputName.of(displayName(item.uri), index), item.takenEpochMillis))
+            Result.Saved(publish(temp, OutputName.of(displayName(item.uri), index, item.date, item.hasTime), item.takenEpochMillis))
         } catch (t: Throwable) {
             // OutOfMemoryError included: one oversized photo must not end the batch.
             Result.Failed(t)

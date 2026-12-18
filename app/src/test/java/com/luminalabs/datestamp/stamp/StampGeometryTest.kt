@@ -1,5 +1,6 @@
 package com.luminalabs.datestamp.stamp
 
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -109,5 +110,16 @@ class StampGeometryTest {
         assertEquals("IMG_20210307_090501_stamped.jpg", OutputName.of("IMG_20210307_090501.jpg", 0))
         assertEquals("photo_3_stamped.jpg", OutputName.of(null, 2))
         assertEquals("a_b_stamped.jpg", OutputName.of("a?b.heic", 0))
+    }
+
+    @Test fun hiddenPickerNamesUseTheTakenDate() {
+        val taken = LocalDateTime.of(2021, 3, 7, 9, 5, 1)
+        // The photo picker reports the gallery id, not the real name.
+        assertEquals("IMG_20210307_090501_stamped.jpg", OutputName.of("93197.jpg", 0, taken))
+        assertEquals("IMG_20210307_004_stamped.jpg", OutputName.of("93197.jpg", 3, taken, hasTime = false))
+        assertEquals("IMG_20210307_090501_stamped.jpg", OutputName.of(null, 0, taken))
+        // A real name always wins.
+        assertEquals("Beach day_stamped.jpg", OutputName.of("Beach day.jpg", 0, taken))
+        assertEquals("photo_2_stamped.jpg", OutputName.of("1234.jpg", 1))
     }
 }

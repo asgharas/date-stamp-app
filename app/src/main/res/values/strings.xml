@@ -43,7 +43,6 @@
         <item quantity="one">%d can\'t be opened</item>
         <item quantity="other">%d can\'t be opened</item>
     </plurals>
-    <string name="summary_all_camera">All dates from the camera</string>
     <string name="summary_reading">Reading dates…</string>
 
     <!-- Clear dialog -->
@@ -53,10 +52,6 @@
     <string name="cancel">Cancel</string>
 
     <!-- Snackbars -->
-    <plurals name="msg_added">
-        <item quantity="one">Added %d photo</item>
-        <item quantity="other">Added %d photos</item>
-    </plurals>
     <plurals name="msg_over_limit">
         <item quantity="one">%1$d photo left out. The limit is %2$d per batch.</item>
         <item quantity="other">%1$d photos left out. The limit is %2$d per batch.</item>
@@ -86,12 +81,12 @@
     <string name="source_unreadable_title">Can\'t open this photo</string>
     <string name="source_unreadable_body">It may have been deleted or moved since you picked it. Remove it from the list, or pick it again.</string>
     <string name="detail_time_offset">Camera time zone %1$s</string>
-    <!-- Pick screen (light table) -->
-    <string name="pick_kicker">LIGHT TABLE</string>
-    <string name="pick_lcd_label">FRAMES</string>
-    <string name="cd_frames">%1$d photos in the batch</string>
+    <!-- Pick screen -->
     <string name="action_menu">More options</string>
-    <string name="summary_frames">%1$d FRAMES</string>
+    <plurals name="summary_frames">
+        <item quantity="one">%d FRAME</item>
+        <item quantity="other">%d FRAMES</item>
+    </plurals>
     <string name="summary_est">%1$d ESTIMATED</string>
     <string name="summary_no_date">%1$d NO DATE</string>
     <string name="summary_cant_open">%1$d CAN\'T OPEN</string>
@@ -100,7 +95,6 @@
     <string name="edge_est">EST</string>
     <string name="edge_no_date">NO DATE</string>
     <string name="edge_cant_open">CAN\'T OPEN</string>
-    <string name="empty_kicker">DATE STAMP · ON DEVICE</string>
 
     <!-- Menu -->
     <string name="menu_pro">Get Date Stamp Pro</string>
@@ -112,14 +106,9 @@
     <string name="style_title">Choose a look</string>
     <string name="cd_back">Back</string>
     <string name="style_preview_counter">%1$02d / %2$02d</string>
-    <string name="style_heading_no_date">Photos with no date</string>
-    <string name="style_heading_file">The copy</string>
-    <string name="style_pro_tag">PRO</string>
     <string name="order_ymd">Y M D</string>
     <string name="order_mdy">M D Y</string>
     <string name="order_dmy">D M Y</string>
-    <string name="style_order">Date order</string>
-    <string name="style_time">Add the time</string>
     <string name="style_time_body">Prints hours and minutes after the date.</string>
     <string name="style_location">Keep location in the copy</string>
     <string name="style_location_body">The copy keeps the camera data. Turn this off to leave out where the photo was taken.</string>
@@ -136,15 +125,7 @@
         <item quantity="one">%d photo can\'t be opened and is left out.</item>
         <item quantity="other">%d photos can\'t be opened and are left out.</item>
     </plurals>
-    <string name="style_lcd_label">TO STAMP</string>
-    <string name="cd_to_stamp">%1$d photos will be stamped</string>
-    <plurals name="action_stamp">
-        <item quantity="one">Stamp %d photo</item>
-        <item quantity="other">Stamp %d photos</item>
-    </plurals>
-    <string name="action_unlock_look">Unlock with Pro</string>
     <string name="style_nothing">Nothing to stamp yet. Set a date for the photos with none, or add photos.</string>
-    <string name="ok">OK</string>
     <string name="look_classic">Classic</string>
     <string name="look_red">Red LED</string>
     <string name="look_amber">Amber</string>
@@ -154,21 +135,9 @@
     <string name="look_serif">Caption</string>
     <string name="look_print">Lab print</string>
     <!-- Style editor -->
-    <string name="tab_look">Looks</string>
-    <string name="tab_font">Font</string>
-    <string name="tab_color">Colour</string>
-    <string name="tab_effect">Effect</string>
-    <string name="tab_date">Date</string>
-    <string name="tab_place">Place</string>
     <string name="tab_frame">Frame</string>
     <string name="tab_file">Copy</string>
-    <string name="cd_tab_alert">%1$s, some photos need a date</string>
     <string name="cd_pro_item">%1$s, Pro</string>
-    <string name="cd_unavailable">%1$s, not available with this font</string>
-    <string name="pro_parts">Pro parts in use: %1$s</string>
-    <string name="pro_use_free">Use free</string>
-    <string name="look_note">A look is a starting point. Change any part in the other tabs.</string>
-    <string name="look_custom_note">Your own mix. Pick a look to start again from it.</string>
     <string name="look_round">Round LCD</string>
     <string name="look_digicam">Digicam</string>
     <string name="look_hand">Handwritten</string>
@@ -220,8 +189,6 @@
     <string name="color_ink">Ink</string>
     <string name="color_grey">Grey</string>
     <string name="color_custom">Your colour</string>
-    <string name="color_hue">Hue</string>
-    <string name="color_shade">Shade</string>
     <string name="ink_on_paper_note">On a paper frame, light colours and glow print as ink so the date stays readable.</string>
 
     <string name="effect_glow">Glow</string>
@@ -231,9 +198,7 @@
     <string name="effect_flat">Flat</string>
     <string name="effect_outline">Outline</string>
     <string name="effect_label">Label</string>
-    <string name="effect_strength">Strength</string>
 
-    <string name="date_heading_format">Format</string>
     <string name="date_style_camera">Camera</string>
     <string name="date_style_short_dots">Short, dots</string>
     <string name="date_style_dots">Dots</string>
@@ -253,10 +218,7 @@
     <string name="time_12h_body">Shows AM and PM.</string>
     <string name="time_12h_no_letters">This font has no letters, so the time shows without AM or PM.</string>
 
-    <string name="place_size">Size</string>
-    <string name="place_margin">Distance from the edge</string>
     <string name="place_note">Pick where the date sits on each photo.</string>
-    <string name="place_paper_note">On a paper frame the date sits in the foot of the border.</string>
     <string name="place_reset">Reset size and edge</string>
     <string name="position_tl">Top left</string>
     <string name="position_tc">Top centre</string>
@@ -276,12 +238,14 @@
 
     <string name="cd_preview">Preview of photo %1$d of %2$d with the stamp</string>
 
-    <!-- Progress (darkroom) -->
-    <string name="progress_kicker">DARKROOM</string>
+    <!-- Progress -->
     <string name="progress_title">Stamping your photos</string>
     <string name="progress_body">Copies go to Pictures / Date Stamp. You can leave the app; it keeps going.</string>
     <string name="progress_lcd_label">DONE</string>
-    <string name="cd_progress">%1$d of %2$d photos stamped</string>
+    <plurals name="cd_progress">
+        <item quantity="one">%1$d of %2$d photo stamped</item>
+        <item quantity="other">%1$d of %2$d photos stamped</item>
+    </plurals>
     <string name="action_cancel">Stop</string>
     <string name="progress_stopping">Stopping…</string>
 
@@ -312,8 +276,8 @@
     <!-- Pro -->
     <string name="pro_title">Date Stamp Pro</string>
     <string name="pro_body">One payment. Yours on every phone signed in to the same Google account.</string>
-    <string name="pro_point_ads">No ads, anywhere in the app</string>
-    <string name="pro_point_looks">9 more fonts, 8 colours plus any colour you mix, 3 effects, 3 frames and 10 ready-made looks</string>
+    <string name="pro_point_ads">No ads at all: no banners and no videos</string>
+    <string name="pro_point_looks">10 more cameras, 9 more fonts, 8 colours plus any colour you mix, 3 effects and 3 frames</string>
     <string name="pro_point_support">Supports a small independent developer</string>
     <string name="pro_buy">Unlock for %1$s</string>
     <string name="pro_buy_loading">Unlock Pro</string>
@@ -343,7 +307,141 @@
     <string name="notif_stopped">Stamping stopped</string>
 
     <!-- Done, more -->
-    <string name="done_kicker">DEVELOPED</string>
     <string name="cd_open_output">Open stamped photo %1$d</string>
     <string name="msg_no_share">No app on this phone can share these photos.</string>
+    <!-- Camera body design (Dec 2026) -->
+    <string name="osd_no_image">NO IMAGE</string>
+    <string name="next_sub">Camera and date</string>
+    <string name="add_sub">From your gallery</string>
+    <plurals name="editor_sub">
+        <item quantity="one">%1$d PHOTO · %2$s</item>
+        <item quantity="other">%1$d PHOTOS · %2$s</item>
+    </plurals>
+    <string name="ab_label">A/B</string>
+    <string name="cd_ab">Show the photo without the stamp</string>
+    <string name="cd_prev_photo">Previous photo</string>
+    <string name="cd_next_photo">Next photo</string>
+    <string name="tab_camera">Camera</string>
+    <string name="tab_stamp">Stamp</string>
+    <string name="camera_count">CAMERA · %1$d OF %2$d</string>
+    <string name="shelf_open">All cameras</string>
+    <string name="shelf_title">All cameras</string>
+    <string name="shelf_all">All %1$d</string>
+    <string name="shelf_free">Free %1$d</string>
+    <string name="shelf_pro">Pro %1$d</string>
+    <string name="shelf_use_pro">Pro camera. You choose how to unlock it when you stamp.</string>
+    <string name="cd_pro_part">Pro</string>
+    <string name="section_face">Face</string>
+    <string name="section_ink">Ink</string>
+    <string name="section_effect">Effect</string>
+    <string name="section_mix">Mix a colour</string>
+    <string name="section_print">Date format</string>
+    <string name="section_order">Order</string>
+    <string name="section_time">Time</string>
+    <string name="section_dial">Size and place</string>
+    <string name="section_frame">Frame</string>
+    <string name="section_no_date">Photos with no date</string>
+    <string name="section_copy">The copy</string>
+    <string name="section_sound">Sound</string>
+    <string name="knob_size">Size</string>
+    <string name="knob_strength">Strength</string>
+    <string name="knob_edge">Edge</string>
+    <string name="knob_hue">Hue</string>
+    <string name="knob_shade">Shade</string>
+    <string name="unit_percent">%</string>
+    <string name="unit_degrees">°</string>
+    <string name="cd_less">Less %1$s</string>
+    <string name="cd_more">More %1$s</string>
+    <string name="spoken_percent">%1$d percent</string>
+    <string name="spoken_degrees">%1$d degrees</string>
+    <string name="click_sound">Knob click</string>
+    <string name="click_sound_body">A click on each step of a knob. Silent mode mutes it.</string>
+    <plurals name="stamp_title">
+        <item quantity="one">Stamp %d</item>
+        <item quantity="other">Stamp %d</item>
+    </plurals>
+    <string name="stamp_sub">Full resolution. Keeps the camera data.</string>
+    <string name="stamp_sub_pro">Uses Pro parts. You choose how to unlock them next.</string>
+    <string name="corner_paper_only">On a paper frame the date sits in the bottom border, so only the bottom row is open.</string>
+
+    <string name="cd_dismiss">Dismiss</string>
+
+    <!-- Date set dialog -->
+    <string name="date_title">Set a date</string>
+    <string name="date_body">For the photos with no date of their own.</string>
+    <string name="date_year">Year</string>
+    <string name="date_month">Month</string>
+    <string name="date_day">Day</string>
+    <string name="date_set">Set date</string>
+    <string name="cd_earlier">Earlier %1$s</string>
+    <string name="cd_later">Later %1$s</string>
+
+    <!-- Unlock sheet -->
+    <string name="unlock_kicker">PRO CAMERA</string>
+    <plurals name="unlock_body">
+        <item quantity="one">Unlock it to stamp this photo. Your other settings stay as they are.</item>
+        <item quantity="other">Unlock it to stamp these %d photos. Your other settings stay as they are.</item>
+    </plurals>
+    <string name="unlock_parts_body">This batch uses Pro parts: %1$s.</string>
+    <string name="unlock_video">Watch a video</string>
+    <plurals name="unlock_video_sub">
+        <item quantity="one">Unlocks %2$s for this photo</item>
+        <item quantity="other">Unlocks %2$s for this batch of %1$d</item>
+    </plurals>
+    <string name="unlock_video_loading">Getting a video ready…</string>
+    <string name="unlock_video_none">No video right now. Tap to try again.</string>
+    <string name="unlock_video_early">The video was closed before the end, so the batch did not start.</string>
+    <string name="unlock_buy">Get all cameras</string>
+    <string name="unlock_buy_sub">One payment for every batch, for good. Also removes all ads.</string>
+    <string name="unlock_free">Use a free camera instead</string>
+    <string name="unlock_footer">ONE VIDEO = ONE BATCH · NO TIMER · NO SUBSCRIPTION</string>
+
+    <!-- Progress and done, camera screen text -->
+    <string name="progress_osd">WRITING TO CARD</string>
+    <plurals name="done_osd">
+        <item quantity="one">SAVED · %d</item>
+        <item quantity="other">SAVED · %d</item>
+    </plurals>
+
+    <!-- Cameras. The names are made up for this app; none is a real product. -->
+    <string name="cam_classic" translatable="false">CLASSIC 98</string>
+    <string name="cam_red" translatable="false">RED SPOT</string>
+    <string name="cam_amber" translatable="false">AMBER ZOOM</string>
+    <string name="cam_round" translatable="false">APS ROUND</string>
+    <string name="cam_alpha" translatable="false">MONTH 14</string>
+    <string name="cam_digicam" translatable="false">CCD 2004</string>
+    <string name="cam_typed" translatable="false">LAB TYPE</string>
+    <string name="cam_hand" translatable="false">HAND NOTE</string>
+    <string name="cam_serif" translatable="false">CAPTION</string>
+    <string name="cam_bloom" translatable="false">BLOOM 400</string>
+    <string name="cam_negative" translatable="false">NEGA 35</string>
+    <string name="cam_print" translatable="false">LAB PRINT</string>
+    <string name="cam_instant" translatable="false">INSTANT 10</string>
+    <string name="cam_green" translatable="false">NIGHT MODE</string>
+    <string name="cam_digital" translatable="false">NEON T7</string>
+    <string name="cam_pixel" translatable="false">PIXEL 1.3</string>
+    <string name="cam_poster" translatable="false">POSTER V</string>
+    <string name="cam_worn" translatable="false">WORN TYPE</string>
+    <string name="cam_script" translatable="false">SCRIPT</string>
+    <string name="cam_custom">YOUR MIX</string>
+    <string name="cam_classic_blurb">Orange date back</string>
+    <string name="cam_red_blurb">Red date back</string>
+    <string name="cam_amber_blurb">Amber date back</string>
+    <string name="cam_round_blurb">Round yellow digits</string>
+    <string name="cam_alpha_blurb">Spells the month</string>
+    <string name="cam_digicam_blurb">Pixel digicam date</string>
+    <string name="cam_typed_blurb">Typed cream date</string>
+    <string name="cam_hand_blurb">Handwritten date</string>
+    <string name="cam_serif_blurb">Italic caption</string>
+    <string name="cam_bloom_blurb">Glowing orange</string>
+    <string name="cam_negative_blurb">Film edge frame</string>
+    <string name="cam_print_blurb">White print border</string>
+    <string name="cam_instant_blurb">Instant photo frame</string>
+    <string name="cam_green_blurb">Green dot matrix</string>
+    <string name="cam_digital_blurb">Cyan digital</string>
+    <string name="cam_pixel_blurb">White pixel outline</string>
+    <string name="cam_poster_blurb">Bold label</string>
+    <string name="cam_worn_blurb">Worn typewriter label</string>
+    <string name="cam_script_blurb">Flowing script</string>
+    <string name="cam_custom_blurb">Your own parts</string>
 </resources>

@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +25,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,23 +37,26 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import com.luminalabs.datestamp.R
 import com.luminalabs.datestamp.batch.StampItem
 import com.luminalabs.datestamp.batch.StampJob
 import com.luminalabs.datestamp.monetize.Ads
 import com.luminalabs.datestamp.monetize.Entitlements
 import com.luminalabs.datestamp.monetize.PlayBilling
+import com.luminalabs.datestamp.monetize.Rewarded
 import com.luminalabs.datestamp.stamp.StampSettings
+import com.luminalabs.datestamp.ui.components.CameraSnackbarHost
 import com.luminalabs.datestamp.ui.components.MenuActions
 import com.luminalabs.datestamp.ui.components.Motion
 import com.luminalabs.datestamp.ui.done.DoneScreen
 import com.luminalabs.datestamp.ui.pick.PickScreen
 import com.luminalabs.datestamp.ui.pick.PickViewModel
-import com.luminalabs.datestamp.ui.pro.ProSheet
+import com.luminalabs.datestamp.ui.pro.UnlockRequest
+import com.luminalabs.datestamp.ui.pro.UnlockSheet
 import com.luminalabs.datestamp.ui.progress.ProgressScreen
 import com.luminalabs.datestamp.ui.style.StyleScreen
 import com.luminalabs.datestamp.ui.style.StyleViewModel
-import com.luminalabs.datestamp.ui.theme.Palette
 
 /**
  * The four places in the app, in the order a batch moves through them. [order] keys the
@@ -73,8 +75,12 @@ private sealed interface Screen {
 /**
  * App shell. Four screens and no navigation library: a running or finished batch decides
  * the screen by itself (Progress, Done), so reopening the app from the notification lands
- * in the right place; otherwise the user moves between the light table and the look screen.
+ * in the right place; otherwise the user moves between the photos and the editor.
  * Forward moves slide in from the right, back moves from the left (280 ms, ease-out).
+ *
+ * Pro parts can be tried freely. Stamp with a Pro part and no Pro opens the unlock sheet:
+ * one video starts this one batch, Pro unlocks every batch, or switch to a free camera.
+ * Nothing is remembered after the batch: the next one asks again.
  */
 @Composable
 fun DateStampApp(pickViewModel: PickViewModel, styleViewModel: StyleViewModel) {
@@ -87,24 +93,37 @@ fun DateStampApp(pickViewModel: PickViewModel, styleViewModel: StyleViewModel) {
     val price by PlayBilling.price.collectAsStateWithLifecycle()
     val busy by PlayBilling.busy.collectAsStateWithLifecycle()
 
+    val video by Rewarded.state.collectAsStateWithLifecycle()
+
     var onStyle by rememberSaveable { mutableStateOf(false) }
+    // The Pro-only sheet (menu, done screen).
     var showPro by rememberSaveable { mutableStateOf(false) }
+    // A batch with Pro parts, held while the user picks how to unlock it.
+    var unlock by remember { mutableStateOf<PendingUnlock?>(null) }
+    // "Watch a video" was tapped before the video was ready: play it as soon as it is.
+    var videoWanted by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     val screen: Screen = when (val j = job) {
         is StampJob.State.Running -> Screen.Progress(j)
         is StampJob.State.Finished -> Screen.Done(j)
         StampJob.State.Idle -> if (onStyle && pick.photos.isNotEmpty()) Screen.Style else Screen.Pick
     }
-    val dark = screen is Screen.Progress
 
-    // Dark status bar icons on paper, light ones in the darkroom.
+    // Every screen is the light aluminium body: dark status and navigation bar icons.
     val view = LocalView.current
     SideEffect {
         WindowCompat.getInsetsController(activity.window, view).apply {
-            isAppearanceLightStatusBars = !dark
-            isAppearanceLightNavigationBars = !dark
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
         }
+    }
+
+    // Banners wait for the first saved batch.
+    LaunchedEffect(job) {
+        val j = job
+        if (j is StampJob.State.Finished && j.saved.isNotEmpty()) Ads.markSaved(context)
     }
 
     LaunchedEffect(Unit) {
@@ -138,6 +157,47 @@ fun DateStampApp(pickViewModel: PickViewModel, styleViewModel: StyleViewModel) {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             StampJob.start(context, items, settings, skipped = skipped)
+        }
+    }
+
+    // Pro bought (or restored) with a batch waiting: that batch starts at once.
+    LaunchedEffect(isPro) {
+        val p = unlock
+        if (isPro && p != null) {
+            unlock = null
+            videoWanted = false
+            startBatch(p.items, p.settings)
+        }
+    }
+
+    // One watched video starts the waiting batch. A video closed early starts nothing.
+    val watch: () -> Unit = watch@{
+        val p = unlock ?: return@watch
+        if (video != Rewarded.State.READY) {
+            videoWanted = true
+            if (video != Rewarded.State.LOADING) Rewarded.preload(context)
+            return@watch
+        }
+        videoWanted = false
+        val shown = Rewarded.show(activity) { earned ->
+            // Get the next video ready for the next Pro batch.
+            Rewarded.preload(context)
+            if (earned) {
+                startBatch(p.items, p.settings)
+            } else {
+                snackbar.currentSnackbarData?.dismiss()
+                scope.launch { snackbar.showSnackbar(context.getString(R.string.unlock_video_early)) }
+            }
+        }
+        // The sheet closes while the video plays; the batch starts when it ends.
+        if (shown) unlock = null else videoWanted = true
+    }
+    LaunchedEffect(video, videoWanted) {
+        when {
+            !videoWanted -> Unit
+            unlock == null -> videoWanted = false
+            video == Rewarded.State.READY -> watch()
+            video == Rewarded.State.FAILED -> videoWanted = false
         }
     }
 
@@ -176,9 +236,13 @@ fun DateStampApp(pickViewModel: PickViewModel, styleViewModel: StyleViewModel) {
                     menu = menu,
                     onBack = { onStyle = false },
                     onStamp = { items, settings ->
-                        if (settings.needsPro && !isPro) showPro = true else startBatch(items, settings)
+                        if (settings.needsPro && !isPro) {
+                            unlock = PendingUnlock(items, settings)
+                            Rewarded.preload(context)
+                        } else {
+                            startBatch(items, settings)
+                        }
                     },
-                    onUnlock = { showPro = true },
                 )
                 is Screen.Progress -> ProgressScreen(state = target.state, onStop = { StampJob.stop(context) })
                 is Screen.Done -> DoneScreen(
@@ -199,25 +263,40 @@ fun DateStampApp(pickViewModel: PickViewModel, styleViewModel: StyleViewModel) {
             }
         }
 
-        SnackbarHost(
-            hostState = snackbar,
+        // Above the dock, so a message never covers Stamp, Share or Stop.
+        CameraSnackbarHost(
+            state = snackbar,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 96.dp),
-        ) { data ->
-            Snackbar(snackbarData = data, containerColor = Palette.Ink, contentColor = Palette.Paper)
-        }
+                .padding(bottom = 100.dp),
+        )
     }
 
-    if (showPro) {
-        ProSheet(
+    val waiting = unlock
+    if (waiting != null || showPro) {
+        UnlockSheet(
+            request = waiting?.let { UnlockRequest(it.settings, it.items.size) },
             isPro = isPro,
             price = price,
             busy = busy,
+            video = video,
+            videoWanted = videoWanted,
+            onWatch = watch,
             onBuy = { PlayBilling.buy(activity) },
             onRestore = { PlayBilling.refresh(fromUser = true) },
-            onDismiss = { showPro = false },
+            onUseFree = {
+                // Keep everything the user set; swap only the Pro parts for free ones, then
+                // let them see the result in the preview before they stamp.
+                styleViewModel.update { it.withoutPro() }
+                unlock = null
+                videoWanted = false
+            },
+            onDismiss = {
+                unlock = null
+                showPro = false
+                videoWanted = false
+            },
         )
     }
 }
@@ -237,6 +316,9 @@ private fun markNotificationsAsked(context: Context) {
 
 /** A batch held while the notification prompt is up. */
 private class PendingBatch(val items: List<StampItem>, val settings: StampSettings, val skipped: Int)
+
+/** A batch with Pro parts, held while the unlock sheet is up. */
+private class PendingUnlock(val items: List<StampItem>, val settings: StampSettings)
 
 private const val PREFS = "app"
 private const val KEY_ASKED = "asked_notifications"

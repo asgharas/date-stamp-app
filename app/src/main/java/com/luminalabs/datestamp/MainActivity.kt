@@ -13,6 +13,7 @@ import com.luminalabs.datestamp.monetize.Ads
 import com.luminalabs.datestamp.monetize.Entitlements
 import com.luminalabs.datestamp.monetize.PlayBilling
 import com.luminalabs.datestamp.ui.DateStampApp
+import com.luminalabs.datestamp.ui.components.Clicker
 import com.luminalabs.datestamp.ui.pick.PickViewModel
 import com.luminalabs.datestamp.ui.style.StyleViewModel
 import com.luminalabs.datestamp.ui.theme.DateStampTheme
@@ -28,6 +29,10 @@ class MainActivity : ComponentActivity() {
 
         Entitlements.init(this)
         PlayBilling.init(this)
+        // Saved settings for the banner rule (no banners before the first saved batch) and
+        // the knob click switch, read before the first frame.
+        Ads.init(this)
+        Clicker.init(this)
         // Consent first (EEA/UK), then the ads SDK. Free users only ever see ads after this.
         Ads.gatherConsentAndInit(this)
 

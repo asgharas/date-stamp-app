@@ -1,5 +1,7 @@
 package com.luminalabs.datestamp.stamp
 
+import java.time.LocalDateTime
+import java.util.Locale
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -183,17 +185,36 @@ object DecodeBudget {
     }
 }
 
-/** File name for a stamped copy: the original's name plus "_stamped", always .jpg. */
+/**
+ * File name for a stamped copy: the original's name plus "_stamped", always .jpg.
+ *
+ * The Android photo picker hides real file names: it reports the gallery id ("93197.jpg")
+ * instead, and no API gives the real one. A name made only of digits is treated as hidden,
+ * and the copy is named from the date it was taken, the way cameras name files
+ * ("IMG_20210307_090501_stamped.jpg"). A typed-in date has no real time, so the frame
+ * number fills that place ("IMG_20210307_004_stamped.jpg").
+ */
 object OutputName {
 
-    fun of(original: String?, fallbackIndex: Int): String {
+    fun of(original: String?, fallbackIndex: Int, taken: LocalDateTime? = null, hasTime: Boolean = true): String {
         val base = original
             ?.substringAfterLast('/')
             ?.substringBeforeLast('.')
             ?.replace(Regex("[^A-Za-z0-9._ -]"), "_")
             ?.trim()
-            ?.takeIf { it.isNotEmpty() }
+            ?.takeIf { it.isNotEmpty() && !it.all(Char::isDigit) }
+            ?: taken?.let { fromDate(it, hasTime, fallbackIndex) }
             ?: "photo_${fallbackIndex + 1}"
         return "${base.take(80)}_stamped.jpg"
+    }
+
+    private fun fromDate(taken: LocalDateTime, hasTime: Boolean, index: Int): String {
+        val day = "%04d%02d%02d".format(Locale.ROOT, taken.year, taken.monthValue, taken.dayOfMonth)
+        val tail = if (hasTime) {
+            "%02d%02d%02d".format(Locale.ROOT, taken.hour, taken.minute, taken.second)
+        } else {
+            "%03d".format(Locale.ROOT, index + 1)
+        }
+        return "IMG_${day}_$tail"
     }
 }

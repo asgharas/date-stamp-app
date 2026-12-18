@@ -1,22 +1,25 @@
 package com.luminalabs.datestamp.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.luminalabs.datestamp.R
 import com.luminalabs.datestamp.ui.theme.Palette
+import com.luminalabs.datestamp.ui.theme.UiFamily
 
 /** What the overflow menu can do. Built once in the app shell and passed to each screen. */
 data class MenuActions(
@@ -28,44 +31,53 @@ data class MenuActions(
 )
 
 /**
- * The overflow menu. Pro and restore live here (not as banners) so the paid upgrade is
- * always one tap away without nagging. "Privacy choices" shows only where the consent
- * form says the user must be able to reopen it (EEA, UK and similar regions).
+ * The overflow menu: a round key on the body that opens a small dark screen menu. Pro and
+ * restore live here (not as banners) so the paid upgrade is always one tap away without
+ * nagging. "Privacy choices" shows only where the consent form says the user must be able
+ * to reopen it (EEA, UK and similar regions).
  */
 @Composable
-fun AppMenu(actions: MenuActions, tint: Color = Palette.Ink) {
+fun AppMenu(actions: MenuActions) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.action_menu), tint = tint)
-        }
+        RoundKey(
+            icon = Icons.Rounded.MoreVert,
+            contentDescription = stringResource(R.string.action_menu),
+            onClick = { open = true },
+        )
+        val shape = RoundedCornerShape(12.dp)
         DropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
-            containerColor = Palette.PrintWhite,
+            shape = shape,
+            containerColor = Palette.BezelMid,
+            border = BorderStroke(1.dp, Palette.BezelRim),
         ) {
             if (actions.isPro) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_pro_owned), color = Palette.InkMid) },
-                    onClick = { open = false },
-                    enabled = false,
-                )
+                MenuRow(stringResource(R.string.menu_pro_owned), enabled = false, lit = true) { open = false }
             } else {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_pro)) },
-                    onClick = { open = false; actions.onPro() },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_restore)) },
-                    onClick = { open = false; actions.onRestore() },
-                )
+                MenuRow(stringResource(R.string.menu_pro)) { open = false; actions.onPro() }
+                MenuRow(stringResource(R.string.menu_restore)) { open = false; actions.onRestore() }
             }
             if (actions.privacyRequired) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_privacy)) },
-                    onClick = { open = false; actions.onPrivacy() },
-                )
+                MenuRow(stringResource(R.string.menu_privacy)) { open = false; actions.onPrivacy() }
             }
         }
     }
+}
+
+@Composable
+private fun MenuRow(text: String, enabled: Boolean = true, lit: Boolean = false, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(text, fontFamily = UiFamily, fontSize = 15.sp) },
+        onClick = onClick,
+        enabled = enabled,
+        leadingIcon = {
+            LedDot(color = Palette.BlueLed, lit = lit, size = 7.dp)
+        },
+        colors = MenuDefaults.itemColors(
+            textColor = Palette.Osd,
+            disabledTextColor = Palette.OsdMid,
+        ),
+    )
 }

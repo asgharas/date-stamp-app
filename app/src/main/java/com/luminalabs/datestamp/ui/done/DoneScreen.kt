@@ -7,76 +7,69 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.luminalabs.datestamp.R
 import com.luminalabs.datestamp.batch.StampJob
-import com.luminalabs.datestamp.monetize.AdBanner
-import com.luminalabs.datestamp.stamp.StampSettings
+import com.luminalabs.datestamp.ui.components.AluButton
 import com.luminalabs.datestamp.ui.components.AppMenu
-import com.luminalabs.datestamp.ui.components.FilmCell
+import com.luminalabs.datestamp.ui.components.Bezel
+import com.luminalabs.datestamp.ui.components.BodyTopBar
+import com.luminalabs.datestamp.ui.components.Dock
+import com.luminalabs.datestamp.ui.components.GlossButton
+import com.luminalabs.datestamp.ui.components.HelpText
+import com.luminalabs.datestamp.ui.components.KeyLabel
 import com.luminalabs.datestamp.ui.components.MenuActions
 import com.luminalabs.datestamp.ui.components.Motion
-import com.luminalabs.datestamp.ui.components.PlateButton
-import com.luminalabs.datestamp.ui.components.paperGrain
-import com.luminalabs.datestamp.ui.components.rememberGrain
-import com.luminalabs.datestamp.ui.theme.LabelMono
+import com.luminalabs.datestamp.ui.components.Osd
+import com.luminalabs.datestamp.ui.components.RoundKey
+import com.luminalabs.datestamp.ui.components.brushedAlu
+import com.luminalabs.datestamp.ui.components.pressScale
 import com.luminalabs.datestamp.ui.theme.Palette
-import com.luminalabs.datestamp.ui.theme.SerifFamily
+import com.luminalabs.datestamp.ui.theme.UiFamily
+import kotlinx.coroutines.launch
 
 /**
- * Back on the light table with the developed strip: every stamped copy as a frame, tap
- * one to open it. Share sends all of them at once. "Stamp a new batch" clears the table;
- * Back returns to the look screen with the same photos, to try another look.
+ * The batch is saved. The copies play on the camera screen like a review mode: swipe or
+ * use the arrow keys, tap a copy to open it in the gallery. Share sends all of them;
+ * "Stamp a new batch" clears the photos; Back returns to the editor with the same photos,
+ * to try another camera.
  *
- * Free users get one banner, pinned at the very bottom under the actions, so it never
- * sits between the user and Share.
+ * No banner on this screen: Share and the gallery keys are the point of it.
  */
 @Composable
 fun DoneScreen(
@@ -89,190 +82,172 @@ fun DoneScreen(
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    val grain = rememberGrain()
     val saved = result.saved
     val n = saved.size
 
     Column(
         Modifier
             .fillMaxSize()
-            .background(Palette.Paper)
-            .paperGrain(grain),
+            .brushedAlu(),
     ) {
+        BodyTopBar(
+            title = if (n > 0) pluralStringResource(R.plurals.done_title, n, n) else stringResource(R.string.done_none_title),
+            sub = when {
+                result.stopped -> stringResource(R.string.done_stopped_kicker)
+                n > 0 -> stringResource(R.string.done_saved_to)
+                else -> null
+            },
+        ) { AppMenu(menu) }
+
         Column(
             Modifier
                 .weight(1f)
-                .statusBarsPadding()
-                .verticalScroll(rememberScrollState()),
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 24.dp, end = 4.dp, top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(if (result.stopped) R.string.done_stopped_kicker else R.string.done_kicker),
-                    style = LabelMono,
-                    color = if (result.stopped) Palette.Estimate else Palette.EdgePrint,
-                    modifier = Modifier.weight(1f),
-                )
-                AppMenu(menu)
-            }
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                Text(
-                    if (n > 0) pluralStringResource(R.plurals.done_title, n, n) else stringResource(R.string.done_none_title),
-                    fontFamily = SerifFamily,
-                    fontStyle = FontStyle.Italic,
-                    fontSize = 36.sp,
-                    lineHeight = 40.sp,
-                    color = Palette.Ink,
-                    modifier = Modifier.semantics { heading() },
-                )
-                if (n > 0) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.done_saved_to), style = LabelMono, color = Palette.InkMid)
-                }
-            }
-
             if (n > 0) {
-                Spacer(Modifier.height(20.dp))
-                DevelopedStrip(saved, result.settings, onOpen = { openInGallery(context, it) })
+                Review(saved, Modifier.weight(1f))
+            } else {
+                Bezel(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) { Osd(stringResource(R.string.osd_no_image), Modifier.align(Alignment.Center)) }
             }
-
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                if (result.failed > 0) {
-                    Spacer(Modifier.height(16.dp))
-                    Note(pluralStringResource(R.plurals.done_failed, result.failed, result.failed), problem = true)
-                }
-                if (result.skipped > 0) {
-                    Spacer(Modifier.height(if (result.failed > 0) 6.dp else 16.dp))
-                    Note(pluralStringResource(R.plurals.done_skipped, result.skipped, result.skipped), problem = false)
-                }
-
-                Spacer(Modifier.height(24.dp))
-                if (n > 0) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PlateButton(onClick = { share(context, saved) }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.Share, contentDescription = null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.action_share), style = MaterialTheme.typography.labelLarge)
-                        }
-                        PlateButton(
-                            onClick = { openInGallery(context, saved.first()) },
-                            container = Palette.PrintWhite,
-                            content = Palette.Ink,
-                            outline = Palette.PaperEdge,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(stringResource(R.string.action_open_gallery), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                }
-                PlateButton(
-                    onClick = onNewBatch,
-                    container = if (n > 0) Palette.PaperDeep else Palette.Ink,
-                    content = if (n > 0) Palette.Ink else Palette.Paper,
-                    outline = if (n > 0) Palette.PaperEdge else null,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.action_new_batch), style = MaterialTheme.typography.labelLarge)
-                }
-
-                if (!isPro) {
-                    Spacer(Modifier.height(18.dp))
-                    ProRow(onPro)
-                }
-                Spacer(Modifier.height(24.dp))
+            if (result.failed > 0) {
+                Spacer(Modifier.height(10.dp))
+                HelpText(pluralStringResource(R.plurals.done_failed, result.failed, result.failed), warn = true)
+            }
+            if (result.skipped > 0) {
+                Spacer(Modifier.height(if (result.failed > 0) 4.dp else 10.dp))
+                HelpText(pluralStringResource(R.plurals.done_skipped, result.skipped, result.skipped))
+            }
+            if (!isPro) {
+                Spacer(Modifier.height(6.dp))
+                ProRow(onPro)
+            } else {
+                Spacer(Modifier.height(10.dp))
             }
         }
-        if (!isPro) {
-            AdBanner(Modifier.fillMaxWidth().navigationBarsPadding())
-        } else {
-            Spacer(Modifier.navigationBarsPadding())
+
+        Dock {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (n > 0) {
+                    GlossButton(
+                        title = stringResource(R.string.action_share),
+                        onClick = { share(context, saved) },
+                        modifier = Modifier.fillMaxWidth(),
+                        trailing = { Icon(Icons.Rounded.Share, contentDescription = null, tint = Palette.Osd, modifier = Modifier.size(20.dp)) },
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (n > 0) {
+                        AluButton(onClick = { openInGallery(context, saved.first()) }, modifier = Modifier.weight(1f)) {
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                KeyLabel(stringResource(R.string.action_open_gallery))
+                            }
+                        }
+                    }
+                    AluButton(onClick = onNewBatch, modifier = Modifier.weight(1f)) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            KeyLabel(stringResource(R.string.action_new_batch))
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
-/**
- * The developed strip. Frames settle in one after another (30 ms apart, first eight only,
- * so a 100-photo batch does not keep the user waiting); each is a button that opens the copy.
- */
+/** Review mode: one copy at a time on the camera screen, as it was saved. */
 @Composable
-private fun DevelopedStrip(saved: List<Uri>, settings: StampSettings, onOpen: (Uri) -> Unit) {
+private fun Review(saved: List<Uri>, modifier: Modifier) {
     val context = LocalContext.current
-    // The cells are 3:4, so most photos are cropped. Crop toward the stamp's corner so the
-    // date stays in view; on a paper border the date is in the foot, so keep the bottom.
-    val focus = remember(settings) {
-        val v = if (settings.frame.paper) 1f else settings.position.v.toFloat()
-        BiasAlignment(settings.position.h.toFloat(), v)
-    }
-    LazyRow(contentPadding = PaddingValues(horizontal = 24.dp)) {
-        itemsIndexed(saved, key = { _, uri -> uri.toString() }) { index, uri ->
-            val appear = remember { Animatable(if (index < STAGGERED) 0f else 1f) }
-            LaunchedEffect(Unit) {
-                if (appear.value < 1f) {
-                    kotlinx.coroutines.delay(index * 30L)
-                    appear.animateTo(1f, tween(Motion.SCREEN, easing = Motion.EaseOut))
-                }
-            }
-            val label = stringResource(R.string.cd_open_output, index + 1)
-            FilmCell(
-                frameNumber = index + 1,
-                edgeNote = null,
-                edgeNoteColor = Palette.EdgePrint,
-                modifier = Modifier
-                    .width(128.dp)
-                    .graphicsLayer {
-                        alpha = appear.value
-                        translationY = (1f - appear.value) * 12.dp.toPx()
-                    }
-                    .clickable(onClickLabel = label, role = Role.Button) { onOpen(uri) },
-            ) {
+    val pager = rememberPagerState { saved.size }
+    val scope = rememberCoroutineScope()
+    Column(modifier) {
+        Bezel(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            HorizontalPager(
+                state = pager,
+                key = { saved[it].toString() },
+                modifier = Modifier.fillMaxSize(),
+            ) { page ->
+                val uri = saved[page]
+                val label = stringResource(R.string.cd_open_output, page + 1)
                 AsyncImage(
-                    model = ImageRequest.Builder(context).data(uri).size(400).crossfade(Motion.SMALL).build(),
-                    contentDescription = stringResource(R.string.cd_output, index + 1),
-                    contentScale = ContentScale.Crop,
-                    alignment = focus,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f).background(Palette.FilmRaised),
+                    model = remember(uri) { ImageRequest.Builder(context).data(uri).size(1200).crossfade(Motion.SMALL).build() },
+                    contentDescription = stringResource(R.string.cd_output, page + 1),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(onClickLabel = label, role = Role.Button) { openInGallery(context, uri) }
+                        .padding(vertical = 30.dp, horizontal = 8.dp),
+                )
+            }
+            Osd(
+                pluralStringResource(R.plurals.done_osd, saved.size, saved.size),
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(10.dp),
+                color = Palette.Led,
+            )
+            Osd(
+                "%03d / %03d".format(pager.currentPage + 1, saved.size),
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp),
+                color = Palette.OsdMid,
+            )
+        }
+        if (saved.size > 1) {
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RoundKey(
+                    icon = Icons.Rounded.ChevronLeft,
+                    contentDescription = stringResource(R.string.cd_prev_photo),
+                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                    enabled = pager.currentPage > 0,
+                    size = 40.dp,
+                )
+                Spacer(Modifier.weight(1f))
+                RoundKey(
+                    icon = Icons.Rounded.ChevronRight,
+                    contentDescription = stringResource(R.string.cd_next_photo),
+                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                    enabled = pager.currentPage < saved.size - 1,
+                    size = 40.dp,
                 )
             }
         }
-    }
-}
-
-private const val STAGGERED = 8
-
-@Composable
-private fun Note(text: String, problem: Boolean) {
-    Row(verticalAlignment = Alignment.Top) {
-        Box(
-            Modifier
-                .padding(top = 8.dp)
-                .size(width = 10.dp, height = 2.dp)
-                .background(if (problem) Palette.Problem else Palette.InkLow),
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (problem) Palette.Problem else Palette.InkMid)
     }
 }
 
 /** A quiet, single-line pointer to Pro. Not a banner, not a pop-up. */
 @Composable
 private fun ProRow(onPro: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onPro)
+            .pressScale(interaction, 0.98f)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onPro)
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(R.string.done_pro_row),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Palette.InkMid,
+            fontFamily = UiFamily,
+            fontSize = 14.sp,
+            lineHeight = 19.sp,
+            color = Palette.EngraveMid,
             modifier = Modifier.weight(1f),
         )
-        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Palette.EdgePrint, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = Palette.Engrave, modifier = Modifier.size(18.dp))
     }
 }
 

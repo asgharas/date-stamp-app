@@ -64,6 +64,23 @@ class StampModelTest {
         assertFalse(StampSettings(color = StampColors.custom(120f, 0.5f)).withoutPro().needsPro)
     }
 
+    @Test fun withoutProLiftsPaperInkOffTheFrame() {
+        // Instant prints black on its white border. The free swap drops the border, so the
+        // date must turn light again or it can't be read on a dark photo.
+        val instant = StampLook.INSTANT.settings.withoutPro()
+        assertEquals(StampFrame.NONE, instant.frame)
+        assertEquals(StampColors.WHITE, instant.color)
+        assertEquals(StampEffect.SHADOW, instant.effect)
+        assertEquals(StampLook.HAND, instant.look)
+        val print = StampLook.PRINT.settings.withoutPro()
+        assertTrue(StampColors.luminance(print.color) > 0.4)
+        assertEquals(StampEffect.SHADOW, print.effect)
+        // A dark colour with no paper frame is the user's choice and stays.
+        val dark = StampSettings(color = StampColors.BLACK, effect = StampEffect.FLAT, font = StampFont.MARKER).withoutPro()
+        assertEquals(StampColors.BLACK, dark.color)
+        assertEquals(StampEffect.FLAT, dark.effect)
+    }
+
     @Test fun paperPrintsInInk() {
         val glow = StampSettings(color = StampColors.WHITE, effect = StampEffect.GLOW, frame = StampFrame.PRINT)
         val drawn = glow.drawn()

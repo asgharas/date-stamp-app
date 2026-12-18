@@ -492,7 +492,14 @@ data class StampSettings(
             else -> effect
         }
         val freeFrame = if (frame.pro) StampFrame.NONE else frame
-        return copy(font = freeFont, color = freeColor, effect = freeEffect, frame = freeFrame).normalized()
+        // A paper frame printed the date in dark ink on its white border. Without the
+        // border that ink lands on the photo, where it vanishes on dark scenes, so it
+        // turns into a light date with a shadow, like the free looks.
+        val leftPaper = frame.paper && !freeFrame.paper
+        val readableColor =
+            if (leftPaper && StampColors.luminance(freeColor) < PAPER_INK_LUMINANCE) StampColors.WHITE else freeColor
+        val readableEffect = if (leftPaper && freeEffect == StampEffect.FLAT) StampEffect.SHADOW else freeEffect
+        return copy(font = freeFont, color = readableColor, effect = readableEffect, frame = freeFrame).normalized()
     }
 
     /** True when the frame changes how the date looks, so the screen can say why. */
@@ -513,6 +520,9 @@ data class StampSettings(
 
         /** Colours lighter than this print in ink on a paper border. */
         const val PAPER_MAX_LUMINANCE = 0.45
+
+        /** Colours darker than this were ink on paper; off the paper they turn white. */
+        const val PAPER_INK_LUMINANCE = 0.4
 
         /** Distance between two colours on the hue wheel and in lightness, for swaps. */
         private fun hueDistance(a: Long, b: Long): Float {
