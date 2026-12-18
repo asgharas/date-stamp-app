@@ -23,14 +23,14 @@ import com.luminalabs.datestamp.ui.theme.LedFontFamily
 import com.luminalabs.datestamp.ui.theme.Palette
 
 /**
- * A film date-back imprint: lit seven-segment digits over the faint unlit "88 88 88"
- * a real LCD shows, with a soft glow. The same component draws the empty-state hero,
- * the badge on each photo tile, and (dimmed) the loading placeholder.
+ * A date-back imprint in the UI: lit segment digits with a soft glow, optionally over
+ * the faint unlit "88 88 88" a real LCD shows (the frame counter and empty state use it;
+ * stamps on photos don't, because film never recorded unlit segments).
  *
- * @param text DSEG7 text from [LedDate] ("!" = blank cell).
- * @param lit false draws only the unlit segments (used while a date is being read).
- * @param tick draws the year apostrophe of classic date backs. DSEG7 has no apostrophe,
- *   so it is set in the UI face; the unlit layer reserves the same width so digits align.
+ * @param text segment text ("!" = blank cell). Any "'" is drawn as the year tick in the
+ *   UI face, since DSEG has no apostrophe.
+ * @param tick prepends a year tick (for [LedDate.classic] text, which has none).
+ * @param ghost draw the unlit segments behind the lit ones.
  */
 @Composable
 fun LedDateText(
@@ -41,29 +41,29 @@ fun LedDateText(
     lit: Boolean = true,
     tick: Boolean = true,
     glow: Boolean = true,
+    ghost: Boolean = true,
+    fontFamily: FontFamily = LedFontFamily,
 ) {
-    val ghostColor = color.copy(alpha = GHOST_ALPHA)
-    val base = remember(fontSize) {
+    val body = if (tick) "'$text" else text
+    val base = remember(fontSize, fontFamily) {
         TextStyle(
-            fontFamily = LedFontFamily,
+            fontFamily = fontFamily,
             fontSize = fontSize,
             lineHeight = 1.15.em,
             letterSpacing = 0.04.em,
         )
     }
-    val ghost = remember(text, tick, ghostColor) {
-        annotated(LedDate.ghostOf(text), tick, digitColor = ghostColor, tickColor = Color.Transparent)
+    val ghostText = remember(body, color) {
+        annotated(LedDate.ghostOf(body), digitColor = color.copy(alpha = GHOST_ALPHA), tickColor = Color.Transparent)
     }
-    val lights = remember(text, tick, color) {
-        annotated(text, tick, digitColor = color, tickColor = color)
-    }
+    val lights = remember(body, color) { annotated(body, digitColor = color, tickColor = color) }
     Box(modifier) {
-        Text(text = ghost, style = base, maxLines = 1, softWrap = false)
+        if (ghost || !lit) Text(text = ghostText, style = base, maxLines = 1, softWrap = false)
         if (lit) {
-            val glowStyle = if (glow) {
+            val style = if (glow) {
                 base.copy(
                     shadow = Shadow(
-                        color = color.copy(alpha = 0.75f),
+                        color = color.copy(alpha = 0.8f),
                         offset = Offset.Zero,
                         blurRadius = fontSize.value * GLOW_PER_SP,
                     ),
@@ -71,27 +71,26 @@ fun LedDateText(
             } else {
                 base
             }
-            Text(text = lights, style = glowStyle, maxLines = 1, softWrap = false)
+            Text(text = lights, style = style, maxLines = 1, softWrap = false)
         }
     }
 }
 
-private fun annotated(body: String, tick: Boolean, digitColor: Color, tickColor: Color): AnnotatedString =
+private fun annotated(body: String, digitColor: Color, tickColor: Color): AnnotatedString =
     buildAnnotatedString {
-        if (tick) {
-            withStyle(
-                SpanStyle(
-                    fontFamily = FontFamily.Default,
-                    fontWeight = FontWeight.Bold,
-                    color = tickColor,
-                ),
-            ) { append('\'') }
+        for (c in body) {
+            if (c == '\'') {
+                withStyle(SpanStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold, color = tickColor)) {
+                    append(c)
+                }
+            } else {
+                withStyle(SpanStyle(color = digitColor)) { append(c) }
+            }
         }
-        withStyle(SpanStyle(color = digitColor)) { append(body) }
     }
 
 /** Unlit segments on real date backs are just visible; any stronger reads as noise. */
-private const val GHOST_ALPHA = 0.10f
+private const val GHOST_ALPHA = 0.12f
 
-/** Glow radius scales with size so a 64 sp hero and a 12 sp badge look like the same LED. */
+/** Glow radius scales with size so a 64 sp hero and a 10 sp badge look like the same LED. */
 private const val GLOW_PER_SP = 0.55f
