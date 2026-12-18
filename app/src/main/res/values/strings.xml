@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Working name. Change here and in the store listing when the brand is final. -->
+    <string name="app_name">Date Stamp</string>
+    <string name="share_target_label">Add date stamp</string>
+
+    <!-- Empty state -->
+    <string name="empty_title">Put the date on photos you already have</string>
+    <string name="empty_body">Pick photos from your gallery. Date Stamp reads the day each one was taken and stamps it on a copy.</string>
+    <string name="empty_action">Choose photos</string>
+    <string name="empty_promise_limit">Up to 100 photos at a time</string>
+    <string name="empty_promise_offline">Works offline. Nothing is uploaded.</string>
+    <string name="empty_promise_originals">Your original photos are never changed</string>
+    <string name="empty_share_hint">You can also share photos to Date Stamp from your gallery.</string>
+
+    <!-- Selection -->
+    <string name="selection_count">%1$d / %2$d</string>
+    <string name="action_add_more">Add photos</string>
+    <string name="action_next">Next</string>
+    <string name="action_clear">Clear all</string>
+    <string name="action_remove_photo">Remove photo</string>
+    <string name="cd_remove_photo">Remove this photo</string>
+    <string name="cd_photo_taken">Photo taken %1$s</string>
+    <string name="cd_photo_no_date">Photo with no date found</string>
+    <string name="cd_photo_reading">Reading photo date</string>
+    <string name="cd_photo_estimated">Photo, estimated date %1$s</string>
+    <string name="cd_photo_unreadable">Photo that can\'t be opened</string>
+    <string name="cd_open_details">Show date details</string>
+    <string name="title_photos">Photos</string>
+    <string name="next_coming">Styles come in the next step of the build.</string>
+
+    <plurals name="summary_photos">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <plurals name="summary_estimated">
+        <item quantity="one">%d date is estimated</item>
+        <item quantity="other">%d dates are estimated</item>
+    </plurals>
+    <plurals name="summary_missing">
+        <item quantity="one">%d has no date</item>
+        <item quantity="other">%d have no date</item>
+    </plurals>
+    <plurals name="summary_unreadable">
+        <item quantity="one">%d can\'t be opened</item>
+        <item quantity="other">%d can\'t be opened</item>
+    </plurals>
+    <string name="summary_all_camera">All dates from the camera</string>
+    <string name="summary_reading">Reading dates…</string>
+
+    <!-- Clear dialog -->
+    <string name="clear_title">Clear all photos?</string>
+    <string name="clear_body">This only empties the list here. Nothing is deleted from your gallery.</string>
+    <string name="clear_confirm">Clear</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Snackbars -->
+    <plurals name="msg_added">
+        <item quantity="one">Added %d photo</item>
+        <item quantity="other">Added %d photos</item>
+    </plurals>
+    <plurals name="msg_over_limit">
+        <item quantity="one">%1$d photo left out. The limit is %2$d per batch.</item>
+        <item quantity="other">%1$d photos left out. The limit is %2$d per batch.</item>
+    </plurals>
+    <plurals name="msg_duplicates">
+        <item quantity="one">%d photo was already in the list</item>
+        <item quantity="other">%d photos were already in the list</item>
+    </plurals>
+    <string name="msg_limit_reached">The batch is full at %1$d photos. Stamp these first, then start a new batch.</string>
+    <string name="msg_removed">Photo removed</string>
+    <string name="msg_undo">Undo</string>
+    <string name="msg_not_images">Only photos can be stamped. Other files were skipped.</string>
+
+    <!-- Detail sheet -->
+    <string name="source_camera_title">Date from the camera</string>
+    <string name="source_camera_body">Read from the photo\'s own data (EXIF). This is the moment the shutter was pressed.</string>
+    <string name="source_digitized_title">Date from the scan or import</string>
+    <string name="source_digitized_body">The photo has no capture date, so this is when it was scanned or saved into digital form.</string>
+    <string name="source_edited_title">Estimated: date the file was last saved</string>
+    <string name="source_edited_body">The photo has no capture date. Editing apps set this date when they save, so it can be later than the real day.</string>
+    <string name="source_gallery_title">Estimated: date from your gallery</string>
+    <string name="source_gallery_body">The photo carries no date of its own. Your phone\'s gallery recorded this date when it first found the file.</string>
+    <string name="source_file_title">Estimated: file date</string>
+    <string name="source_file_body">The photo carries no date of its own. This is when the file was last changed, which may be when it was downloaded or copied.</string>
+    <string name="source_none_title">No date found</string>
+    <string name="source_none_body">This photo has no date anywhere. You will be able to type one in before stamping.</string>
+    <string name="source_unreadable_title">Can\'t open this photo</string>
+    <string name="source_unreadable_body">It may have been deleted or moved since you picked it. Remove it from the list, or pick it again.</string>
+    <string name="detail_time_offset">Camera time zone %1$s</string>
+</resources>

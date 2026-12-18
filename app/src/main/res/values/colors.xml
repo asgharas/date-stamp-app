@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Camera-body black: the window colour before Compose draws (no white flash). -->
+    <color name="body">#FF13100E</color>
+    <color name="icon_background">#FF1B1613</color>
+</resources>
