@@ -2,5 +2,4 @@
 <resources>
     <!-- Brushed aluminium body: the window colour before Compose draws (no flash). -->
     <color name="paper">#FFD8DCE0</color>
-    <color name="icon_background">#FFF3EDE3</color>
 </resources>

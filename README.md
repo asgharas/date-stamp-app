@@ -34,6 +34,10 @@ Open the folder in Android Studio (or run `./gradlew :app:assembleDebug`). Needs
 
 Unit tests (date logic, stamp text and layout): `./gradlew :app:testDebugUnitTest`.
 
+## Icon
+
+The launcher icon is an adaptive icon in `app/src/main/res/drawable/ic_launcher_*.xml`: a dusk photo (background), the orange LED date `'98` inside digicam viewfinder marks (foreground), and a one-colour version for themed icons (monochrome). `store/icon/play_icon_512.png` is the 512 x 512 Play Store icon. All of them come from `store/icon/make_icon.py`; change the shapes there and run it again.
+
 ## Before release (owner's steps)
 
 - **AdMob**: make the app and three ad units (two adaptive banners: photos screen and editor;
