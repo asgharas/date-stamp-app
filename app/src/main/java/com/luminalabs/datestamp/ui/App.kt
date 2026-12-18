@@ -39,10 +39,12 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luminalabs.datestamp.R
+import com.luminalabs.datestamp.batch.StampItem
 import com.luminalabs.datestamp.batch.StampJob
 import com.luminalabs.datestamp.monetize.Ads
 import com.luminalabs.datestamp.monetize.Entitlements
 import com.luminalabs.datestamp.monetize.PlayBilling
+import com.luminalabs.datestamp.stamp.StampSettings
 import com.luminalabs.datestamp.ui.components.MenuActions
 import com.luminalabs.datestamp.ui.components.Motion
 import com.luminalabs.datestamp.ui.done.DoneScreen
@@ -120,7 +122,24 @@ fun DateStampApp(pickViewModel: PickViewModel, styleViewModel: StyleViewModel) {
         }
     }
 
-    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    // The progress notification needs permission on Android 13+. Ask once, before the batch
+    // starts, so the system prompt never covers the progress screen. The batch starts
+    // whatever the answer: without the notification it still runs and the screen shows it.
+    var pending by remember { mutableStateOf<PendingBatch?>(null) }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        pending?.let { StampJob.start(context, it.items, it.settings, skipped = it.skipped) }
+        pending = null
+    }
+    val startBatch: (List<StampItem>, StampSettings) -> Unit = { items, settings ->
+        val skipped = pick.photos.size - items.size
+        if (shouldAskNotifications(context)) {
+            markNotificationsAsked(context)
+            pending = PendingBatch(items, settings, skipped)
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            StampJob.start(context, items, settings, skipped = skipped)
+        }
+    }
 
     val menu = MenuActions(
         isPro = isPro,
@@ -157,15 +176,7 @@ fun DateStampApp(pickViewModel: PickViewModel, styleViewModel: StyleViewModel) {
                     menu = menu,
                     onBack = { onStyle = false },
                     onStamp = { items, settings ->
-                        if (settings.look.pro && !isPro) {
-                            showPro = true
-                        } else {
-                            StampJob.start(context, items, settings, skipped = pick.photos.size - items.size)
-                            if (shouldAskNotifications(context)) {
-                                markNotificationsAsked(context)
-                                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        }
+                        if (settings.needsPro && !isPro) showPro = true else startBatch(items, settings)
                     },
                     onUnlock = { showPro = true },
                 )
@@ -223,6 +234,9 @@ private fun shouldAskNotifications(context: Context): Boolean =
 private fun markNotificationsAsked(context: Context) {
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ASKED, true).apply()
 }
+
+/** A batch held while the notification prompt is up. */
+private class PendingBatch(val items: List<StampItem>, val settings: StampSettings, val skipped: Int)
 
 private const val PREFS = "app"
 private const val KEY_ASKED = "asked_notifications"

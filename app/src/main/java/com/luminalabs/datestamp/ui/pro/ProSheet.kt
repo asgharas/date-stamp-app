@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -22,8 +21,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -32,9 +31,8 @@ import androidx.compose.ui.unit.sp
 import com.luminalabs.datestamp.R
 import com.luminalabs.datestamp.monetize.Entitlements
 import com.luminalabs.datestamp.stamp.StampLook
-import com.luminalabs.datestamp.stamp.StampOrder
 import com.luminalabs.datestamp.ui.components.PlateButton
-import com.luminalabs.datestamp.ui.style.LookSample
+import com.luminalabs.datestamp.ui.style.SampleScene
 import com.luminalabs.datestamp.ui.style.lookName
 import com.luminalabs.datestamp.ui.theme.LabelMono
 import com.luminalabs.datestamp.ui.theme.Palette
@@ -82,17 +80,11 @@ fun ProSheet(
             Text(stringResource(R.string.pro_body), style = MaterialTheme.typography.bodyMedium, color = Palette.InkMid)
 
             Spacer(Modifier.height(20.dp))
+            // Four Pro looks that show the range: a frame, film, a label and a new font.
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StampLook.entries.filter { it.pro }.forEach { look ->
-                    Column(Modifier.weight(1f)) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(64.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(if (look.frame) Palette.PrintWhite else Palette.Film),
-                            contentAlignment = Alignment.Center,
-                        ) { LookSample(look, StampOrder.YMD) }
+                ProSamples.forEach { look ->
+                    Column(Modifier.weight(1f).clearAndSetSemantics { }) {
+                        SampleScene(look.settings, Modifier.fillMaxWidth().height(72.dp), maxFontSize = 12.sp)
                         Spacer(Modifier.height(6.dp))
                         Text(
                             stringResource(lookName(look)).uppercase(),
@@ -143,3 +135,5 @@ private fun Point(text: String) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
     }
 }
+
+private val ProSamples = listOf(StampLook.POSTER, StampLook.NEGATIVE, StampLook.INSTANT, StampLook.DIGITAL)

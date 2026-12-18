@@ -32,6 +32,8 @@ object StampJob {
             /** Photos left out before the batch started (no date, can't open). */
             val skipped: Int,
             val stopped: Boolean,
+            /** The settings the batch used, so the done screen can show each stamp in full. */
+            val settings: StampSettings = StampSettings(),
         ) : State
     }
 

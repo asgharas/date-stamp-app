@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -57,6 +58,7 @@ import coil.request.ImageRequest
 import com.luminalabs.datestamp.R
 import com.luminalabs.datestamp.batch.StampJob
 import com.luminalabs.datestamp.monetize.AdBanner
+import com.luminalabs.datestamp.stamp.StampSettings
 import com.luminalabs.datestamp.ui.components.AppMenu
 import com.luminalabs.datestamp.ui.components.FilmCell
 import com.luminalabs.datestamp.ui.components.MenuActions
@@ -133,7 +135,7 @@ fun DoneScreen(
 
             if (n > 0) {
                 Spacer(Modifier.height(20.dp))
-                DevelopedStrip(saved, onOpen = { openInGallery(context, it) })
+                DevelopedStrip(saved, result.settings, onOpen = { openInGallery(context, it) })
             }
 
             Column(Modifier.padding(horizontal = 24.dp)) {
@@ -196,8 +198,14 @@ fun DoneScreen(
  * so a 100-photo batch does not keep the user waiting); each is a button that opens the copy.
  */
 @Composable
-private fun DevelopedStrip(saved: List<Uri>, onOpen: (Uri) -> Unit) {
+private fun DevelopedStrip(saved: List<Uri>, settings: StampSettings, onOpen: (Uri) -> Unit) {
     val context = LocalContext.current
+    // The cells are 3:4, so most photos are cropped. Crop toward the stamp's corner so the
+    // date stays in view; on a paper border the date is in the foot, so keep the bottom.
+    val focus = remember(settings) {
+        val v = if (settings.frame.paper) 1f else settings.position.v.toFloat()
+        BiasAlignment(settings.position.h.toFloat(), v)
+    }
     LazyRow(contentPadding = PaddingValues(horizontal = 24.dp)) {
         itemsIndexed(saved, key = { _, uri -> uri.toString() }) { index, uri ->
             val appear = remember { Animatable(if (index < STAGGERED) 0f else 1f) }
@@ -224,6 +232,7 @@ private fun DevelopedStrip(saved: List<Uri>, onOpen: (Uri) -> Unit) {
                     model = ImageRequest.Builder(context).data(uri).size(400).crossfade(Motion.SMALL).build(),
                     contentDescription = stringResource(R.string.cd_output, index + 1),
                     contentScale = ContentScale.Crop,
+                    alignment = focus,
                     modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f).background(Palette.FilmRaised),
                 )
             }

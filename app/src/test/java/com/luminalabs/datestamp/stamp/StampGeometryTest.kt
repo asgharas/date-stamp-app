@@ -6,48 +6,93 @@ import org.junit.Test
 
 class StampGeometryTest {
 
-    @Test fun plainLookCanvasIsThePhoto() {
-        val g = FrameGeometry.of(StampLook.CLASSIC, 4000, 3000)
+    private val plain = StampSettings()
+
+    @Test fun noFrameCanvasIsThePhoto() {
+        val g = FrameGeometry.of(StampFrame.NONE, 4000, 3000)
         assertEquals(4000, g.canvasWidth)
         assertEquals(3000, g.canvasHeight)
         assertEquals(Box(0f, 0f, 4000f, 3000f), g.photo)
+        assertEquals(null, g.foot)
     }
 
-    @Test fun printLookAddsBorderAndFoot() {
-        val g = FrameGeometry.of(StampLook.PRINT, 4000, 3000)
-        // border 135, foot 450
+    @Test fun printAddsBorderAndFoot() {
+        val g = FrameGeometry.of(StampFrame.PRINT, 4000, 3000)
+        // border 3000 x 0.045 = 135, foot 3000 x 0.15 = 450
         assertEquals(4000 + 270, g.canvasWidth)
         assertEquals(3000 + 135 + 450, g.canvasHeight)
         assertEquals(135f, g.photo.left)
         assertEquals(135f, g.photo.top)
+        assertEquals(450f, g.foot!!.height, 0.01f)
+    }
+
+    @Test fun instantHasADeeperFoot() {
+        val print = FrameGeometry.of(StampFrame.PRINT, 3000, 3000)
+        val instant = FrameGeometry.of(StampFrame.INSTANT, 3000, 3000)
+        assertTrue(instant.foot!!.height > print.foot!!.height)
+    }
+
+    @Test fun negativeRunsAlongTheLongSide() {
+        val wide = FrameGeometry.of(StampFrame.NEGATIVE, 4000, 3000)
+        assertTrue(wide.filmHorizontal)
+        assertTrue(wide.canvasWidth > 4000 && wide.canvasHeight > 3000)
+        assertTrue(wide.holes.isNotEmpty() && wide.holes.size % 2 == 0)
+        assertEquals(2, wide.edgeText.size)
+        wide.holes.forEach { assertTrue(it.right <= wide.canvasWidth && it.bottom <= wide.canvasHeight) }
+        // Holes stay off the picture.
+        wide.holes.forEach { assertTrue(it.bottom <= wide.photo.top || it.top >= wide.photo.bottom) }
+
+        val tall = FrameGeometry.of(StampFrame.NEGATIVE, 3000, 4000)
+        assertTrue(!tall.filmHorizontal)
+        assertEquals(wide.canvasWidth, tall.canvasHeight)
     }
 
     @Test fun bottomRightSitsInsideMargin() {
-        val g = FrameGeometry.of(StampLook.CLASSIC, 4000, 3000)
-        val box = StampPlacement.place(g, StampCorner.BOTTOM_RIGHT, frame = false, textWidth = 500f, textHeight = 150f)
+        val g = FrameGeometry.of(StampFrame.NONE, 4000, 3000)
+        val box = StampPlacement.place(g, plain, textWidth = 500f, textHeight = 150f)
         assertEquals(4000f - 135f - 500f, box.left, 0.01f)
         assertEquals(3000f - 135f - 150f, box.top, 0.01f)
     }
 
-    @Test fun topLeft() {
-        val g = FrameGeometry.of(StampLook.CLASSIC, 3000, 4000)
-        val box = StampPlacement.place(g, StampCorner.TOP_LEFT, frame = false, textWidth = 10f, textHeight = 10f)
-        assertEquals(135f, box.left, 0.01f)
-        assertEquals(135f, box.top, 0.01f)
+    @Test fun topLeftAndCentre() {
+        val g = FrameGeometry.of(StampFrame.NONE, 3000, 4000)
+        val tl = StampPlacement.place(g, plain.copy(position = StampPosition.TOP_LEFT), 10f, 10f)
+        assertEquals(135f, tl.left, 0.01f)
+        assertEquals(135f, tl.top, 0.01f)
+        val c = StampPlacement.place(g, plain.copy(position = StampPosition.CENTER), 100f, 50f)
+        assertEquals(1450f, c.left, 0.01f)
+        assertEquals(1975f, c.top, 0.01f)
     }
 
-    @Test fun printTextIsCentredInFoot() {
-        val g = FrameGeometry.of(StampLook.PRINT, 4000, 3000)
-        val box = StampPlacement.place(g, StampCorner.TOP_RIGHT, frame = true, textWidth = 400f, textHeight = 100f)
+    @Test fun marginFollowsSettings() {
+        val g = FrameGeometry.of(StampFrame.NONE, 4000, 3000)
+        val box = StampPlacement.place(g, plain.copy(margin = 0.1f), 100f, 100f)
+        assertEquals(4000f - 300f - 100f, box.left, 0.01f)
+    }
+
+    @Test fun paperTextIsCentredInFoot() {
+        val g = FrameGeometry.of(StampFrame.PRINT, 4000, 3000)
+        val s = plain.copy(frame = StampFrame.PRINT, position = StampPosition.TOP_RIGHT)
+        val box = StampPlacement.place(g, s, textWidth = 400f, textHeight = 100f)
         assertEquals(135f + 4000f - 400f, box.left, 0.01f)
-        val footTop = 135f + 3000f
-        assertEquals(footTop + (450f - 100f) / 2f, box.top, 0.01f)
+        assertEquals(135f + 3000f + (450f - 100f) / 2f, box.top, 0.01f)
+        val centred = StampPlacement.place(g, s.copy(position = StampPosition.BOTTOM_CENTER), 400f, 100f)
+        assertEquals(135f + (4000f - 400f) / 2f, centred.left, 0.01f)
     }
 
-    @Test fun textSizeScalesWithShortSide() {
-        val s = StampSettings(size = StampSize.MEDIUM)
-        assertEquals(3000 * 0.048f, StampPlacement.textSize(s, 4000f, 3000f), 0.01f)
-        assertTrue(StampPlacement.textSize(s.copy(look = StampLook.PRINT), 4000f, 3000f) < 3000 * 0.048f)
+    @Test fun digitHeightScalesWithShortSide() {
+        assertEquals(3000 * 0.048f, StampPlacement.digitHeight(plain, 4000f, 3000f), 0.01f)
+        val paper = plain.copy(frame = StampFrame.PRINT)
+        assertEquals(3000 * 0.048f * StampPlacement.PAPER_SCALE, StampPlacement.digitHeight(paper, 4000f, 3000f), 0.01f)
+        // Out-of-range sizes are clamped.
+        assertEquals(3000 * StampSettings.MAX_SIZE, StampPlacement.digitHeight(plain.copy(size = 5f), 4000f, 3000f), 0.01f)
+    }
+
+    @Test fun maxWidthLeavesBothMargins() {
+        val g = FrameGeometry.of(StampFrame.NONE, 4000, 3000)
+        assertEquals(4000f - 270f, StampPlacement.maxWidth(plain, g), 0.01f)
+        val p = FrameGeometry.of(StampFrame.PRINT, 4000, 3000)
+        assertEquals(4000f, StampPlacement.maxWidth(plain.copy(frame = StampFrame.PRINT), p), 0.01f)
     }
 
     @Test fun decodeKeepsFullSizeWhenItFits() {

@@ -7,9 +7,20 @@ in the style of a film camera's date back. Stamping runs on the phone; photos ar
 
 1. **Light table**: pick up to 100 photos (system photo picker or "Share to Date Stamp").
    Each frame shows the date that will be stamped, and flags estimated or missing dates.
-2. **Choose a look**: 8 stamp looks (3 of them Pro), date order, corner, size, time on/off,
-   keep location on/off. Live preview on the user's own photos, drawn by the same renderer
-   that makes the final file.
+2. **Style the stamp**: a live preview on the user's own photos, drawn by the same renderer
+   that makes the final file, and eight tabs:
+   - **Looks**: 19 ready-made looks (9 free, 10 Pro). A look sets font, colour, effect, date format and frame.
+   - **Font**: 17 fonts in 5 groups (camera LCD, digital, type, caption, handwritten). 8 free, 9 Pro.
+   - **Colour**: 15 colours (7 free, 8 Pro) plus any colour the user mixes (Pro).
+   - **Effect**: glow, soft, shadow, flat (free); bloom, outline, label (Pro). Plus strength (opacity).
+   - **Date**: 8 formats, 3 orders, time off / with date / only, 12-hour clock for fonts with letters.
+   - **Place**: 9 positions, size, margin.
+   - **Frame**: none (free); white print border, instant print, film negative (Pro).
+   - **Copy**: keep location on/off, and a date for photos that have none.
+
+   Pro parts can be tried before unlock. The Stamp button then asks for Pro, and
+   "Use free" swaps each Pro part for the nearest free one. On a paper frame the stamp
+   prints in ink, not light.
 3. **Darkroom**: the batch runs in a foreground service (keeps going if the user leaves).
 4. **Developed**: the stamped copies as a film strip, with Share and Open in gallery.
 
@@ -38,6 +49,12 @@ Unit tests (date logic, stamp text and layout): `./gradlew :app:testDebugUnitTes
 
 ## Third-party
 
-- DSEG7 / DSEG14 Classic fonts by keshikan, SIL Open Font License 1.1 (`third_party/DSEG-LICENSE.txt`).
-- Instrument Serif, SIL Open Font License 1.1 (`third_party/InstrumentSerif-LICENSE.txt`).
-- IBM Plex Mono, SIL Open Font License 1.1 (`third_party/IBMPlexMono-LICENSE.txt`).
+Fonts are bundled in `app/src/main/res/font`; each licence is in `third_party/`.
+
+- DSEG7 / DSEG14 by keshikan, SIL OFL 1.1 (`DSEG-LICENSE.txt`). Unmodified files.
+- IBM Plex Mono, SIL OFL 1.1 (`IBMPlexMono-LICENSE.txt`).
+- Instrument Serif, SIL OFL 1.1 (`InstrumentSerif-LICENSE.txt`).
+- VT323, DotGothic16, Silkscreen, Orbitron, Courier Prime, Space Mono, Bebas Neue, Caveat:
+  SIL OFL 1.1 (`<Name>-LICENSE.txt`). Orbitron is the unmodified variable font, because
+  "Orbitron" is a Reserved Font Name and a subset could not keep that name.
+- Special Elite, Permanent Marker, Homemade Apple: Apache 2.0 (`<Name>-LICENSE.txt`).

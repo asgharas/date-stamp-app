@@ -13,72 +13,154 @@ data class Box(val left: Float, val top: Float, val width: Float, val height: Fl
 }
 
 /**
- * Where the photo sits on the output canvas. For most looks the canvas is the photo.
- * The print look adds a white border, wider at the bottom like a lab print, and the
- * date goes in that bottom margin.
+ * Where the photo sits on the output canvas. With no frame the canvas is the photo.
+ * Paper frames (print, instant) add a border, wider at the foot, and the date goes in
+ * that [foot]. The negative frame adds black film with sprocket [holes] along the photo's
+ * long sides and strips of [edgeText] between the holes and the film's edge, like the
+ * frame numbers printed on real 35 mm film.
  */
 data class FrameGeometry(
     val canvasWidth: Int,
     val canvasHeight: Int,
     val photo: Box,
+    val foot: Box? = null,
+    val holes: List<Box> = emptyList(),
+    val edgeText: List<Box> = emptyList(),
+    /** True when the film runs left to right (a landscape photo); false when it runs top to bottom. */
+    val filmHorizontal: Boolean = true,
 ) {
     companion object {
-        /** Side and top border as a share of the short side. */
-        const val BORDER = 0.045f
+        /** Lab print: side and top border, and the foot, as shares of the photo's short side. */
+        const val PRINT_BORDER = 0.045f
+        const val PRINT_FOOT = 0.15f
 
-        /** Bottom margin as a share of the short side: room for the date line. */
-        const val FOOT = 0.15f
+        /** Instant photo: an image of 79 mm in an 88 x 107 mm frame. */
+        const val INSTANT_BORDER = 0.06f
+        const val INSTANT_FOOT = 0.28f
 
-        fun of(look: StampLook, width: Int, height: Int): FrameGeometry {
-            if (!look.frame) return FrameGeometry(width, height, Box(0f, 0f, width.toFloat(), height.toFloat()))
+        /**
+         * 35 mm film, scaled to the 24 mm side of the frame: 5.5 mm of film each side of the
+         * image, 2 mm between frames, Kodak-standard holes 1.98 x 2.8 mm every 4.75 mm,
+         * 2 mm in from the film's edge.
+         */
+        const val FILM_BAND = 0.229f
+        const val FILM_GAP = 0.06f
+        const val HOLE_ALONG = 0.0825f
+        const val HOLE_ACROSS = 0.116f
+        const val HOLE_PITCH = 0.198f
+        const val HOLE_EDGE = 0.084f
+
+        fun of(frame: StampFrame, width: Int, height: Int): FrameGeometry = when (frame) {
+            StampFrame.NONE -> FrameGeometry(width, height, Box(0f, 0f, width.toFloat(), height.toFloat()))
+            StampFrame.PRINT -> paper(width, height, PRINT_BORDER, PRINT_FOOT)
+            StampFrame.INSTANT -> paper(width, height, INSTANT_BORDER, INSTANT_FOOT)
+            StampFrame.NEGATIVE -> negative(width, height)
+        }
+
+        private fun paper(width: Int, height: Int, border: Float, footShare: Float): FrameGeometry {
             val short = min(width, height)
-            val b = (short * BORDER).roundToInt()
-            val foot = (short * FOOT).roundToInt()
+            val b = (short * border).roundToInt()
+            val foot = (short * footShare).roundToInt()
+            val photo = Box(b.toFloat(), b.toFloat(), width.toFloat(), height.toFloat())
+            val canvasHeight = height + b + foot
             return FrameGeometry(
                 canvasWidth = width + 2 * b,
-                canvasHeight = height + b + foot,
-                photo = Box(b.toFloat(), b.toFloat(), width.toFloat(), height.toFloat()),
+                canvasHeight = canvasHeight,
+                photo = photo,
+                foot = Box(photo.left, photo.bottom, photo.width, canvasHeight - photo.bottom),
             )
         }
+
+        private fun negative(width: Int, height: Int): FrameGeometry {
+            val s = min(width, height).toFloat()
+            val horizontal = width >= height
+            val band = (s * FILM_BAND).roundToInt()
+            val gap = (s * FILM_GAP).roundToInt()
+            // Work along the film (length) and across it, then map to x/y.
+            val imageAlong = if (horizontal) width else height
+            val imageAcross = if (horizontal) height else width
+            val along = imageAlong + 2 * gap
+            val across = imageAcross + 2 * band
+            val pitch = s * HOLE_PITCH
+            val holeAlong = s * HOLE_ALONG
+            val holeAcross = s * HOLE_ACROSS
+            val holeEdge = s * HOLE_EDGE
+            val count = max(1, floor(along / pitch).toInt())
+            val first = (along - (count - 1) * pitch - holeAlong) / 2f
+            val holes = ArrayList<Box>(count * 2)
+            val edge = ArrayList<Box>(2)
+            for (side in 0..1) {
+                val acrossStart = if (side == 0) holeEdge else across - holeEdge - holeAcross
+                for (i in 0 until count) {
+                    holes += oriented(horizontal, first + i * pitch, acrossStart, holeAlong, holeAcross)
+                }
+                val stripStart = if (side == 0) 0f else across - holeEdge
+                edge += oriented(horizontal, 0f, stripStart, along.toFloat(), holeEdge)
+            }
+            val photo = oriented(horizontal, gap.toFloat(), band.toFloat(), imageAlong.toFloat(), imageAcross.toFloat())
+            return FrameGeometry(
+                canvasWidth = if (horizontal) along else across,
+                canvasHeight = if (horizontal) across else along,
+                photo = photo,
+                holes = holes,
+                edgeText = edge,
+                filmHorizontal = horizontal,
+            )
+        }
+
+        private fun oriented(horizontal: Boolean, along: Float, across: Float, alongSize: Float, acrossSize: Float) =
+            if (horizontal) Box(along, across, alongSize, acrossSize) else Box(across, along, acrossSize, alongSize)
     }
 }
 
 object StampPlacement {
 
-    /** Gap from the photo's edge, as a share of the short side (real date backs sat ~4–5 % in). */
-    const val MARGIN = 0.045f
+    /** On a paper foot the date is a touch smaller: it sits on paper, not on the picture. */
+    const val PAPER_SCALE = 0.85f
 
-    /** Text size in pixels for this photo. Print looks are a touch smaller: they sit on paper. */
-    fun textSize(settings: StampSettings, photoWidth: Float, photoHeight: Float): Float {
+    /** Digit height in pixels for this photo. */
+    fun digitHeight(settings: StampSettings, photoWidth: Float, photoHeight: Float): Float {
         val short = min(photoWidth, photoHeight)
-        val scale = if (settings.look.frame) 0.85f else 1f
-        return max(6f, short * settings.size.fraction * scale)
+        val scale = if (settings.frame.paper) PAPER_SCALE else 1f
+        return max(4f, short * settings.size.coerceIn(StampSettings.MIN_SIZE, StampSettings.MAX_SIZE) * scale)
+    }
+
+    /** Widest the stamp may be. A long date in a big size shrinks to fit inside the margins. */
+    fun maxWidth(settings: StampSettings, geometry: FrameGeometry): Float {
+        val photo = geometry.photo
+        if (settings.frame.paper) return photo.width
+        val margin = min(photo.width, photo.height) * settings.margin
+        return max(1f, photo.width - 2 * margin)
     }
 
     /**
-     * Top-left of a text box [textWidth] x [textHeight] for [corner].
-     * On framed looks the text is centred vertically in the bottom margin and aligned
-     * with the photo's left or right edge, whatever the corner's top/bottom half says.
+     * Top-left of a text box [textWidth] x [textHeight] for [position].
+     * On paper frames the text is centred vertically in the foot and aligned with the
+     * photo's left edge, centre or right edge; only the position's left/right part counts.
      */
     fun place(
         geometry: FrameGeometry,
-        corner: StampCorner,
-        frame: Boolean,
+        settings: StampSettings,
         textWidth: Float,
         textHeight: Float,
     ): Box {
         val photo = geometry.photo
-        val short = min(photo.width, photo.height)
-        if (frame) {
-            val footTop = photo.bottom
-            val footHeight = geometry.canvasHeight - footTop
-            val x = if (corner.isStart) photo.left else photo.right - textWidth
-            return Box(x, footTop + (footHeight - textHeight) / 2f, textWidth, textHeight)
+        val position = settings.position
+        val foot = geometry.foot
+        if (settings.frame.paper && foot != null) {
+            val x = along(position.h, photo.left, photo.width, textWidth, 0f)
+            return Box(x, foot.top + (foot.height - textHeight) / 2f, textWidth, textHeight)
         }
-        val margin = short * MARGIN
-        val x = if (corner.isStart) photo.left + margin else photo.right - margin - textWidth
-        val y = if (corner.isTop) photo.top + margin else photo.bottom - margin - textHeight
+        val margin = min(photo.width, photo.height) * settings.margin
+        val x = along(position.h, photo.left, photo.width, textWidth, margin)
+        val y = along(position.v, photo.top, photo.height, textHeight, margin)
         return Box(x, y, textWidth, textHeight)
+    }
+
+    private fun along(side: Int, start: Float, length: Float, size: Float, margin: Float) = when {
+        side < 0 -> start + margin
+        side > 0 -> start + length - margin - size
+        else -> start + (length - size) / 2f
     }
 }
 

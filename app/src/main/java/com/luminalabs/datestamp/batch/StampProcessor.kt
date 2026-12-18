@@ -13,6 +13,7 @@ import androidx.exifinterface.media.ExifInterface
 import com.luminalabs.datestamp.render.StampRenderer
 import com.luminalabs.datestamp.stamp.DecodeBudget
 import com.luminalabs.datestamp.stamp.OutputName
+import com.luminalabs.datestamp.stamp.StampFrame
 import com.luminalabs.datestamp.stamp.StampSettings
 import java.io.File
 import java.io.FileOutputStream
@@ -38,7 +39,7 @@ class StampProcessor(private val context: Context) {
     fun process(item: StampItem, settings: StampSettings, index: Int): Result {
         val temp = File(context.cacheDir, "stamp_$index.jpg")
         return try {
-            val stamped = decodeAndStamp(item, settings)
+            val stamped = decodeAndStamp(item, settings, index)
             try {
                 FileOutputStream(temp).use { out ->
                     check(stamped.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) { "JPEG encode failed" }
@@ -56,18 +57,19 @@ class StampProcessor(private val context: Context) {
         }
     }
 
-    private fun decodeAndStamp(item: StampItem, settings: StampSettings): Bitmap {
-        // Full resolution when it fits. A framed look holds two bitmaps at once (photo and
-        // print), so it gets a smaller share per bitmap.
-        val share = if (settings.look.frame) FRAMED_SHARE else PLAIN_SHARE
+    private fun decodeAndStamp(item: StampItem, settings: StampSettings, index: Int): Bitmap {
+        // Full resolution when it fits. A frame holds two bitmaps at once (photo and
+        // framed copy), so it gets a smaller share per bitmap.
+        val framed = settings.frame != StampFrame.NONE
+        val share = if (framed) FRAMED_SHARE else PLAIN_SHARE
         val budget = (Runtime.getRuntime().maxMemory() * share).toLong()
         val photo = ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, item.uri)) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            decoder.isMutableRequired = !settings.look.frame
+            decoder.isMutableRequired = !framed
             val (w, h) = DecodeBudget.targetSize(info.size.width, info.size.height, budget)
             if (w != info.size.width || h != info.size.height) decoder.setTargetSize(w, h)
         }
-        val out = renderer.render(photo, settings, item.date, showTime = settings.showTime && item.hasTime)
+        val out = renderer.render(photo, settings, item.date, hasTime = item.hasTime, frameNumber = index + 1)
         if (out !== photo) photo.recycle()
         return out
     }

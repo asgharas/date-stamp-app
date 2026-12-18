@@ -105,6 +105,7 @@ class StampService : Service() {
             failed = failed,
             skipped = pending.skipped,
             stopped = saved.size + failed < items.size,
+            settings = pending.settings,
         )
         StampJob.report(result)
         postResult(result)

@@ -22,9 +22,16 @@ holes, orange edge-print frame numbers, orange LED for the stamp and counters. I
 - `data/` — pure Kotlin, JVM-tested: EXIF date parsing, date choice (DateTimeOriginal >
   Digitized > DateTime > MediaStore DATE_TAKEN > modified), batch rules (100 max), LED text.
   `PhotoDateReader` is the Android reader.
-- `stamp/` — pure Kotlin, JVM-tested: looks and settings (`StampModel`), stamp text
-  (`StampText`), placement, frame geometry, decode budget, output names (`StampGeometry`).
-- `render/StampRenderer` — draws the stamp on a Bitmap. Used for the preview and the output.
+- `stamp/` — pure Kotlin, JVM-tested: fonts, colours, effects, date styles, positions, frames,
+  looks and settings (`StampModel`), stamp text (`StampText`), placement, frame geometry, decode
+  budget, output names (`StampGeometry`). A setting is Pro if any part is (`needsPro`);
+  `normalized()` fixes parts that do not fit together (e.g. a month name on a 7-segment font);
+  `withoutPro()` swaps in the nearest free parts; `drawn()` prints in ink on paper frames.
+  DSEG has no apostrophe or slash: `!` is a blank cell and the year tick is drawn by the renderer.
+- `render/StampRenderer` — draws the stamp and frame on a Bitmap. Used for the preview and the output.
+  `StampFonts` maps each font to its file and scales size by the font's measured "8" height.
+- `ui/style/StampSample` — the small UI stand-in for a stamp (tiles, Pro sheet), same font files.
+  `StampLabels` holds the string ids for every font, colour, effect, format and position.
 - `batch/` — `StampJob` (shared state: Idle / Running / Finished), `StampService` (foreground
   service; type mediaProcessing on 35+, dataSync below; startForeground called directly, not via
   ServiceCompat), `StampProcessor` (ImageDecoder full-res decode with heap budget, JPEG 95,
@@ -34,9 +41,9 @@ holes, orange edge-print frame numbers, orange LED for the stamp and counters. I
 - `ui/App.kt` — shell. No nav library: StampJob state picks Progress/Done; otherwise Pick/Style.
   Screen transitions keyed by screen order (progress updates do not re-animate).
 - `ui/pick`, `ui/style`, `ui/progress`, `ui/done`, `ui/pro` — the screens and the Pro sheet.
-- `settings/StampPrefs` — last-used look and options.
+- `settings/StampPrefs` — last-used settings; still reads the first version's look/corner/size keys.
 
 ## Environment note
 The cloud workspace that wrote this could not reach Google Maven (dl.google.com), so the Android
-code was not compiled there. Only `data/` and `stamp/` were compiled and tested (plain JVM build).
+code was not compiled there. Only `data/` and `stamp/` were compiled and tested (plain JVM build, 62 tests).
 Compile on a machine with the Android SDK and fix anything the compiler finds.

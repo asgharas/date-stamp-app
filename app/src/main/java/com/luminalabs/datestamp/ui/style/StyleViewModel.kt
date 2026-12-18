@@ -47,8 +47,9 @@ class StyleViewModel(
     private val _manualDate = MutableStateFlow(saved.get<Long>(KEY_MANUAL)?.let(LocalDate::ofEpochDay))
     val manualDate: StateFlow<LocalDate?> = _manualDate.asStateFlow()
 
+    /** Applies a change, fixes parts that no longer fit together, and saves it. */
     fun update(transform: (StampSettings) -> StampSettings) {
-        _settings.update(transform)
+        _settings.update { transform(it).normalized() }
         prefs.save(_settings.value)
     }
 
@@ -65,15 +66,22 @@ class StyleViewModel(
 
     /**
      * The preview of [uri] stamped with [date], or the plain photo when [date] is null
-     * (a no-date photo being left out). Null if the photo can't be opened.
+     * (a no-date photo being left out). Null if the photo can't be opened. [frameNumber]
+     * is printed on the negative frame's edge, as in the saved copy.
      */
-    suspend fun preview(uri: Uri, date: LocalDateTime?, hasTime: Boolean, settings: StampSettings): Bitmap? =
+    suspend fun preview(
+        uri: Uri,
+        date: LocalDateTime?,
+        hasTime: Boolean,
+        settings: StampSettings,
+        frameNumber: Int,
+    ): Bitmap? =
         withContext(Dispatchers.Default) {
             val base = decodeLock.withLock { bases.get(uri) ?: decode(uri)?.also { bases.put(uri, it) } }
                 ?: return@withContext null
             val copy = base.copy(Bitmap.Config.ARGB_8888, true) ?: return@withContext null
             if (date == null) return@withContext copy
-            val out = renderer.render(copy, settings, date, showTime = settings.showTime && hasTime)
+            val out = renderer.render(copy, settings, date, hasTime = hasTime, frameNumber = frameNumber)
             if (out !== copy) copy.recycle()
             out
         }
