@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -37,6 +39,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -44,14 +48,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.luminalabs.datestamp.R
@@ -59,6 +68,7 @@ import com.luminalabs.datestamp.ui.theme.BodyCapsFamily
 import com.luminalabs.datestamp.ui.theme.EngravedLabel
 import com.luminalabs.datestamp.ui.theme.Palette
 import com.luminalabs.datestamp.ui.theme.UiFamily
+import kotlin.math.roundToInt
 
 // ---- Top bar ------------------------------------------------------------------------------
 
@@ -277,6 +287,12 @@ fun AluDialog(
 
 /**
  * A bottom sheet made of the same aluminium as the body, with an engraved grip at the top.
+ *
+ * The sheet handles the status bar itself. When the sheet rises under the status bar (a
+ * tall list at full height, or a drag past the top), the grip and the title move down by
+ * exactly the part of the status bar that covers them, and the aluminium still fills the
+ * strip behind the clock. Lower down they get no gap. The bottom inset is left to the
+ * content: each sheet pads its own scroll area or buttons above the navigation bar.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -286,6 +302,10 @@ fun AluSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    val statusBar = WindowInsets.statusBars
+    // Where the sheet's top edge is in the window, updated as it opens and as it is dragged.
+    // Read only during layout, so a drag moves the grip without recomposing the content.
+    val sheetTop = remember { mutableIntStateOf(Int.MAX_VALUE) }
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
@@ -294,15 +314,18 @@ fun AluSheet(
         contentColor = Palette.Engrave,
         scrimColor = Color.Black.copy(alpha = 0.55f),
         dragHandle = null,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .onGloballyPositioned { sheetTop.intValue = it.positionInWindow().y.roundToInt() }
                 .brushedAlu(shape),
         ) {
             Box(
                 Modifier
                     .fillMaxWidth()
+                    .clearStatusBar { (statusBar.getTop(this) - sheetTop.intValue).coerceIn(0, statusBar.getTop(this)) }
                     .padding(top = 10.dp, bottom = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -313,6 +336,16 @@ fun AluSheet(
             content()
         }
     }
+}
+
+/**
+ * Adds [overlap] pixels of space above the element. The value is read during layout, so a
+ * change (the sheet moving under the status bar) only re-lays out, never recomposes.
+ */
+private fun Modifier.clearStatusBar(overlap: Density.() -> Int): Modifier = layout { measurable, constraints ->
+    val top = overlap()
+    val placeable = measurable.measure(constraints.offset(vertical = -top))
+    layout(placeable.width, placeable.height + top) { placeable.place(0, top) }
 }
 
 // ---- Block bar ----------------------------------------------------------------------------

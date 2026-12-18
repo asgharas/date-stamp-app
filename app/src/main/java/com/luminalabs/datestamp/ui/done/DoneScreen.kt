@@ -10,8 +10,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +53,7 @@ import com.luminalabs.datestamp.ui.components.Dock
 import com.luminalabs.datestamp.ui.components.GlossButton
 import com.luminalabs.datestamp.ui.components.HelpText
 import com.luminalabs.datestamp.ui.components.KeyLabel
+import com.luminalabs.datestamp.ui.components.KeyPair
 import com.luminalabs.datestamp.ui.components.MenuActions
 import com.luminalabs.datestamp.ui.components.Motion
 import com.luminalabs.datestamp.ui.components.Osd
@@ -66,7 +67,7 @@ import kotlinx.coroutines.launch
 /**
  * The batch is saved. The copies play on the camera screen like a review mode: swipe or
  * use the arrow keys, tap a copy to open it in the gallery. Share sends all of them;
- * "Stamp a new batch" clears the photos; Back returns to the editor with the same photos,
+ * "New batch" clears the photos; Back returns to the editor with the same photos,
  * to try another camera.
  *
  * No banner on this screen: Share and the gallery keys are the point of it.
@@ -140,19 +141,18 @@ fun DoneScreen(
                         trailing = { Icon(Icons.Rounded.Share, contentDescription = null, tint = Palette.Osd, modifier = Modifier.size(20.dp)) },
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Side by side when both labels fit, stacked on narrow screens and large fonts.
+                KeyPair(Modifier.fillMaxWidth()) {
                     if (n > 0) {
-                        AluButton(onClick = { openInGallery(context, saved.first()) }, modifier = Modifier.weight(1f)) {
-                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                KeyLabel(stringResource(R.string.action_open_gallery))
-                            }
-                        }
+                        AluButton(
+                            onClick = { openInGallery(context, saved.first()) },
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                        ) { KeyLabel(stringResource(R.string.action_open_gallery)) }
                     }
-                    AluButton(onClick = onNewBatch, modifier = Modifier.weight(1f)) {
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            KeyLabel(stringResource(R.string.action_new_batch))
-                        }
-                    }
+                    AluButton(
+                        onClick = onNewBatch,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                    ) { KeyLabel(stringResource(R.string.action_new_batch)) }
                 }
             }
         }

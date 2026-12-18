@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -76,6 +77,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
@@ -219,6 +221,40 @@ fun KeyLabel(text: String, modifier: Modifier = Modifier, color: Color = Palette
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/**
+ * Two aluminium keys side by side at equal widths when both labels fit, stacked full width
+ * when either would be cut (narrow phones, large font sizes). Labels are never cut short:
+ * the keys move instead. One key alone takes the full width.
+ */
+@Composable
+fun KeyPair(modifier: Modifier = Modifier, gap: Dp = 10.dp, content: @Composable () -> Unit) {
+    Layout(content, modifier) { keys, constraints ->
+        val width = constraints.maxWidth
+        val gapPx = gap.roundToPx()
+        if (keys.isEmpty()) return@Layout layout(width, 0) {}
+        val shared = (width - gapPx * (keys.size - 1)) / keys.size
+        val sideBySide = keys.size > 1 && keys.all { it.maxIntrinsicWidth(Constraints.Infinity) <= shared }
+        if (sideBySide) {
+            // Equal heights, so the faces line up even if one label is taller.
+            val height = keys.maxOf { it.minIntrinsicHeight(shared) }
+            val placed = keys.map { it.measure(Constraints.fixed(shared, height)) }
+            layout(width, height) {
+                placed.forEachIndexed { i, p -> p.place(i * (shared + gapPx), 0) }
+            }
+        } else {
+            val placed = keys.map { it.measure(Constraints.fixedWidth(width)) }
+            val height = placed.sumOf { it.height } + gapPx * (placed.size - 1)
+            layout(width, height) {
+                var y = 0
+                placed.forEach { p ->
+                    p.place(0, y)
+                    y += p.height + gapPx
+                }
+            }
+        }
+    }
 }
 
 /** A round aluminium key for an icon (back, page arrows). 48 dp touch, 44 dp face. */

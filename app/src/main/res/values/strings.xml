@@ -266,8 +266,8 @@
         <item quantity="other">%d photos were left out (no date, or they could not be opened).</item>
     </plurals>
     <string name="action_share">Share</string>
-    <string name="action_open_gallery">Open in gallery</string>
-    <string name="action_new_batch">Stamp a new batch</string>
+    <string name="action_open_gallery">Open gallery</string>
+    <string name="action_new_batch">New batch</string>
     <string name="share_chooser">Share stamped photos</string>
     <string name="msg_no_gallery">No app on this phone can open the photo.</string>
     <string name="done_pro_row">Remove ads and unlock every font, colour, effect, frame and look with Pro.</string>
