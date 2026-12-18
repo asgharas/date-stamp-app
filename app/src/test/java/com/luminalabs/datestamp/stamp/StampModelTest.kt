@@ -126,4 +126,34 @@ class StampModelTest {
         assertEquals(StampLook.entries.size, StampLook.entries.map { it.id }.toSet().size)
         assertEquals(15, (StampColors.FREE + StampColors.PRO).map { it.id }.toSet().size)
     }
+
+    @Test fun everyLookReadsOnTheDarkScreen() {
+        for (look in StampLook.entries) {
+            val shown = look.settings.onScreen()
+            assertEquals(look.name, StampFrame.NONE, shown.frame)
+            if (shown.effect != StampEffect.LABEL) {
+                assertTrue(
+                    "${look.name} is too dark on screen",
+                    StampColors.luminance(shown.color) >= StampSettings.SCREEN_MIN_LUMINANCE,
+                )
+            }
+        }
+    }
+
+    @Test fun onScreenKeepsLightColoursAndLiftsDarkOnes() {
+        assertEquals(StampColors.ORANGE, StampLook.CLASSIC.settings.onScreen().color)
+        assertEquals(StampColors.RED, StampLook.RED.settings.onScreen().color)
+        assertEquals(StampColors.CREAM, StampLook.INSTANT.settings.onScreen().color)
+        assertEquals(StampColors.CREAM, StampLook.PRINT.settings.onScreen().color)
+        // A deep custom blue keeps its hue and pales until it reads.
+        val deepBlue = StampColors.custom(230f, 0.1f)
+        val lifted = StampSettings(color = deepBlue).onScreen().color
+        assertTrue(StampColors.luminance(lifted) >= StampSettings.SCREEN_MIN_LUMINANCE)
+        assertEquals(230f, StampColors.hueShadeOf(lifted).first, 3f)
+        // Every custom colour reads.
+        for (hue in 0..359 step 15) for (step in 0..10) {
+            val c = StampSettings(color = StampColors.custom(hue.toFloat(), step / 10f)).onScreen().color
+            assertTrue("hue $hue shade $step", StampColors.luminance(c) >= StampSettings.SCREEN_MIN_LUMINANCE)
+        }
+    }
 }

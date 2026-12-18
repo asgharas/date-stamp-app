@@ -300,6 +300,32 @@ object StampColors {
 
     fun swatchOf(color: Long): Swatch? = (FREE + PRO).firstOrNull { it.color == color }
 
+    /**
+     * A light version of [color] for a dark background: a near-neutral colour turns
+     * cream, any other keeps its hue and pales step by step until its luminance
+     * reaches [minLuminance].
+     */
+    fun readableOnDark(color: Long, minLuminance: Double): Long {
+        if (luminance(color) >= minLuminance) return color
+        val r = ((color shr 16) and 0xFF) / 255f
+        val g = ((color shr 8) and 0xFF) / 255f
+        val b = (color and 0xFF) / 255f
+        val max = maxOf(r, g, b)
+        val saturation = if (max == 0f) 0f else (max - minOf(r, g, b)) / max
+        if (saturation < NEUTRAL_SATURATION) return CREAM
+        val hue = hueShadeOf(color).first
+        var shade = 0.5f
+        while (shade < 1f) {
+            val candidate = custom(hue, shade)
+            if (luminance(candidate) >= minLuminance) return candidate
+            shade += 0.05f
+        }
+        return custom(hue, 1f)
+    }
+
+    /** Below this saturation a colour reads as grey, black or brown ink. */
+    private const val NEUTRAL_SATURATION = 0.35f
+
     /** Relative luminance (WCAG), 0 for black to 1 for white. */
     fun luminance(color: Long): Double {
         fun channel(shift: Int): Double {
@@ -505,6 +531,19 @@ data class StampSettings(
     /** True when the frame changes how the date looks, so the screen can say why. */
     val inkOnPaper: Boolean get() = frame.paper && drawn() != this
 
+    /**
+     * The date as the app shows it on its own dark screens (camera cards, font keys, the
+     * unlock sheet). Those screens show the digits only, so the frame comes off. A dark
+     * colour (paper ink, black, deep custom tones) would vanish there, so it shows light:
+     * a neutral ink turns cream, a dark colour keeps its hue and pales until it reads.
+     * A label effect brings its own light plate, so it stays as it is.
+     */
+    fun onScreen(): StampSettings {
+        val bare = copy(frame = StampFrame.NONE)
+        if (effect == StampEffect.LABEL || StampColors.luminance(color) >= SCREEN_MIN_LUMINANCE) return bare
+        return bare.copy(color = StampColors.readableOnDark(color, SCREEN_MIN_LUMINANCE))
+    }
+
     companion object {
         /** Medium matches a real 35 mm date back: digits ~1.2 mm tall on a 24 mm frame. */
         const val DEFAULT_SIZE = 0.048f
@@ -523,6 +562,12 @@ data class StampSettings(
 
         /** Colours darker than this were ink on paper; off the paper they turn white. */
         const val PAPER_INK_LUMINANCE = 0.4
+
+        /**
+         * Colours darker than this show light on the app's dark screens. About 3.5:1
+         * against the screen, the large-text level; red LED (0.26) stays red.
+         */
+        const val SCREEN_MIN_LUMINANCE = 0.2
 
         /** Distance between two colours on the hue wheel and in lightness, for swaps. */
         private fun hueDistance(a: Long, b: Long): Float {

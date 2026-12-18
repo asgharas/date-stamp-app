@@ -262,16 +262,7 @@ fun CameraCard(
         }
         Spacer(Modifier.height(8.dp))
         // How the date prints with this camera.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(30.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFF2A2724), Color(0xFF141210)))),
-            contentAlignment = Alignment.Center,
-        ) {
-            StampSample(settings, fontSize = 13.sp)
-        }
+        StampScreen(settings, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().height(30.dp))
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

@@ -35,6 +35,10 @@ import com.luminalabs.datestamp.stamp.StampSettings
 import com.luminalabs.datestamp.stamp.StampText
 import com.luminalabs.datestamp.stamp.TimeMode
 import java.util.Locale
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.dp
 
 /**
  * The UI's copy of each stamp font. Same files as the renderer; [FontWeight] picks the
@@ -134,6 +138,29 @@ internal fun StampSample(
     }
 }
 
+/**
+ * The date on a small dark screen, as the camera cards and the unlock sheet show it.
+ * Uses [StampSettings.onScreen], so dark ink and paper looks stay readable.
+ */
+@Composable
+internal fun StampScreen(
+    settings: StampSettings,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+) {
+    val shown = remember(settings) { settings.onScreen() }
+    Box(
+        modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Brush.verticalGradient(listOf(Color(SCREEN_HI), Color(SCREEN_LO))))
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .clearAndSetSemantics { },
+        contentAlignment = Alignment.Center,
+    ) {
+        StampSample(shown, fontSize)
+    }
+}
+
 /** The sample date in another format, for the format chips. */
 internal fun sampleText(font: StampFont, style: DateStyle, order: StampOrder, locale: Locale = Locale.getDefault()): String =
     StampText.of(font, style, order, TimeMode.OFF, false, StampText.SAMPLE, hasTime = true, locale = locale)
@@ -155,3 +182,5 @@ private fun withPlainTick(body: String, segment: Boolean): AnnotatedString = bui
 
 private const val FILM_BLACK = 0xFF141210L
 private const val PAPER_CREAM = 0xFFF6EFE3L
+private const val SCREEN_HI = 0xFF2A2724L
+private const val SCREEN_LO = 0xFF141210L

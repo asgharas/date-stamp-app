@@ -12,6 +12,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -30,10 +32,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -133,16 +137,18 @@ import com.luminalabs.datestamp.ui.components.brushedAlu
 import com.luminalabs.datestamp.ui.components.pressScale
 import com.luminalabs.datestamp.ui.components.raisedKey
 import com.luminalabs.datestamp.ui.components.rememberDetent
+import com.luminalabs.datestamp.ui.components.rememberReducedMotion
 import com.luminalabs.datestamp.ui.pick.DateLabels
 import com.luminalabs.datestamp.ui.pick.DateState
 import com.luminalabs.datestamp.ui.pick.PickedPhoto
 import com.luminalabs.datestamp.ui.theme.BodyCapsFamily
 import com.luminalabs.datestamp.ui.theme.Palette
 import com.luminalabs.datestamp.ui.theme.UiFamily
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Screen 2: choose the camera and set the stamp. The preview sits on the camera's screen
@@ -518,7 +524,21 @@ private fun CameraPanel(
     )
     Spacer(Modifier.height(10.dp))
     // Starts on the camera in use; your own mix comes first when no camera matches.
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (index + if (current == null) 1 else 0).coerceAtLeast(0))
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = index.coerceAtLeast(0))
+    val reduceMotion = rememberReducedMotion()
+    val firstPass = remember { booleanArrayOf(true) }
+    // Keeps the camera in use on screen: centred when the panel opens, and brought into
+    // view when it changes off screen (a pick from the shelf, a reset). A tap on a card
+    // that already shows in full leaves the row where it is.
+    LaunchedEffect(current) {
+        val first = firstPass[0]
+        firstPass[0] = false
+        if (current == null) {
+            if (reduceMotion || first) listState.scrollToItem(0) else listState.animateScrollToItem(0)
+        } else {
+            listState.reveal(key = current.name, index = index, animate = !first && !reduceMotion, centreAlways = first)
+        }
+    }
     LazyRow(
         state = listState,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -546,6 +566,26 @@ private fun CameraPanel(
         Spacer(Modifier.height(12.dp))
         HelpText(stringResource(R.string.shelf_use_pro))
     }
+}
+
+/**
+ * Scrolls a row so the item with [key] (at [index]) shows in full, centred. Does nothing
+ * when it already shows in full, unless [centreAlways].
+ */
+private suspend fun LazyListState.reveal(key: Any, index: Int, animate: Boolean, centreAlways: Boolean) {
+    snapshotFlow { layoutInfo.viewportSize.width }.first { it > 0 }
+    fun shown() = layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
+    val start = layoutInfo.viewportStartOffset
+    val end = layoutInfo.viewportEndOffset
+    var info = shown()
+    if (!centreAlways && info != null && info.offset >= start && info.offset + info.size <= end) return
+    if (info == null) {
+        scrollToItem(index)
+        info = shown() ?: return
+    }
+    val delta = (info.offset - start - (end - start - info.size) / 2).toFloat()
+    if (delta == 0f) return
+    if (animate) animateScrollBy(delta, tween(Motion.SCREEN, easing = Motion.EaseInOut)) else scrollBy(delta)
 }
 
 private enum class ShelfFilter { ALL, FREE, PRO }
@@ -591,7 +631,12 @@ private fun CameraShelf(settings: StampSettings, isPro: Boolean, onPick: (StampL
             ShelfFilter.FREE -> looks.filter { !it.pro }
             ShelfFilter.PRO -> looks.filter { it.pro }
         }
+        // Opens on the camera in use, and finds it again when the filter changes.
+        val inUse = settings.look?.let { shown.indexOf(it) }?.coerceAtLeast(0) ?: 0
+        val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = inUse)
+        LaunchedEffect(filter) { gridState.scrollToItem(inUse) }
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Adaptive(152.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -785,7 +830,7 @@ private fun FaceRow(settings: StampSettings, isPro: Boolean, onSelect: (StampFon
                         .height(34.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    StampSample(settings.copy(font = font, frame = StampFrame.NONE), fontSize = 13.sp)
+                    StampSample(settings.copy(font = font).onScreen(), fontSize = 13.sp)
                     if (font.pro && !isPro) ProChip(Modifier.align(Alignment.TopEnd), text = "P")
                 }
                 Spacer(Modifier.height(6.dp))

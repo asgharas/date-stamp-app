@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -22,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -34,17 +34,15 @@ import com.luminalabs.datestamp.R
 import com.luminalabs.datestamp.monetize.Entitlements
 import com.luminalabs.datestamp.monetize.Rewarded
 import com.luminalabs.datestamp.stamp.StampColors
-import com.luminalabs.datestamp.stamp.StampFrame
 import com.luminalabs.datestamp.stamp.StampSettings
 import com.luminalabs.datestamp.ui.components.AluButton
 import com.luminalabs.datestamp.ui.components.AluSheet
 import com.luminalabs.datestamp.ui.components.EngravedRule
 import com.luminalabs.datestamp.ui.components.GlossButton
 import com.luminalabs.datestamp.ui.components.KeyLabel
-import com.luminalabs.datestamp.ui.components.LcdWindow
 import com.luminalabs.datestamp.ui.components.LedDot
 import com.luminalabs.datestamp.ui.style.MiniCamera
-import com.luminalabs.datestamp.ui.style.StampSample
+import com.luminalabs.datestamp.ui.style.StampScreen
 import com.luminalabs.datestamp.ui.style.cameraOf
 import com.luminalabs.datestamp.ui.style.colorName
 import com.luminalabs.datestamp.ui.style.effectName
@@ -130,9 +128,7 @@ private fun BatchUnlock(
             )
             Spacer(Modifier.height(6.dp))
             // The date as this camera prints it, on a small dark screen.
-            LcdWindow(Modifier.clearAndSetSemantics { }) {
-                StampSample(request.settings.copy(frame = StampFrame.NONE), fontSize = 14.sp, modifier = Modifier.align(Alignment.Center))
-            }
+            StampScreen(request.settings, fontSize = 14.sp, modifier = Modifier.heightIn(min = 30.dp))
         }
     }
     Spacer(Modifier.height(14.dp))
