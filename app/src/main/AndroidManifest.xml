@@ -3,7 +3,19 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- No storage permission: photos come from the system photo picker or the share sheet,
-         which grant read access to exactly the photos the user chose. -->
+         which grant read access to exactly the photos the user chose, and copies are saved
+         through MediaStore, which needs no permission from Android 10. -->
+
+    <!-- Batch stamping runs as a foreground service so it keeps going outside the app.
+         dataSync on Android 10 to 14, mediaProcessing on 15+. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Optional: progress and the "done" notice. Stamping works without it. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Ads and Play Billing only. Photos never leave the phone. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"
@@ -15,6 +27,7 @@
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.DateStamp"
+        android:largeHeap="true"
         tools:targetApi="36">
 
         <activity
@@ -38,6 +51,15 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".batch.StampService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|mediaProcessing" />
+
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
 
         <!-- Lets Google Play services install the backported photo picker on
              Android 8 to 10, so older phones get the same picker. -->

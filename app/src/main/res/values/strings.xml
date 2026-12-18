@@ -26,8 +26,6 @@
     <string name="cd_photo_estimated">Photo, estimated date %1$s</string>
     <string name="cd_photo_unreadable">Photo that can\'t be opened</string>
     <string name="cd_open_details">Show date details</string>
-    <string name="title_photos">Photos</string>
-    <string name="next_coming">Styles come in the next step of the build.</string>
 
     <plurals name="summary_photos">
         <item quantity="one">%d photo</item>
@@ -88,4 +86,158 @@
     <string name="source_unreadable_title">Can\'t open this photo</string>
     <string name="source_unreadable_body">It may have been deleted or moved since you picked it. Remove it from the list, or pick it again.</string>
     <string name="detail_time_offset">Camera time zone %1$s</string>
+    <!-- Pick screen (light table) -->
+    <string name="pick_kicker">LIGHT TABLE</string>
+    <string name="pick_lcd_label">FRAMES</string>
+    <string name="cd_frames">%1$d photos in the batch</string>
+    <string name="action_menu">More options</string>
+    <string name="summary_frames">%1$d FRAMES</string>
+    <string name="summary_est">%1$d ESTIMATED</string>
+    <string name="summary_no_date">%1$d NO DATE</string>
+    <string name="summary_cant_open">%1$d CAN\'T OPEN</string>
+    <string name="summary_camera">ALL FROM CAMERA</string>
+    <string name="summary_reading_caps">READING DATES %1$d / %2$d</string>
+    <string name="edge_est">EST</string>
+    <string name="edge_no_date">NO DATE</string>
+    <string name="edge_cant_open">CAN\'T OPEN</string>
+    <string name="empty_kicker">DATE STAMP · ON DEVICE</string>
+
+    <!-- Menu -->
+    <string name="menu_pro">Get Date Stamp Pro</string>
+    <string name="menu_restore">Restore purchase</string>
+    <string name="menu_privacy">Privacy choices</string>
+    <string name="menu_pro_owned">Pro is unlocked</string>
+
+    <!-- Style screen -->
+    <string name="style_title">Choose a look</string>
+    <string name="cd_back">Back</string>
+    <string name="style_preview_counter">%1$02d / %2$02d</string>
+    <string name="style_heading_look">Look</string>
+    <string name="style_heading_place">Corner and size</string>
+    <string name="style_heading_format">Format</string>
+    <string name="style_heading_no_date">Photos with no date</string>
+    <string name="style_heading_file">The copy</string>
+    <string name="style_pro_tag">PRO</string>
+    <string name="corner_tl">Top left</string>
+    <string name="corner_tr">Top right</string>
+    <string name="corner_bl">Bottom left</string>
+    <string name="corner_br">Bottom right</string>
+    <string name="size_s">S</string>
+    <string name="size_m">M</string>
+    <string name="size_l">L</string>
+    <string name="cd_size_s">Small stamp</string>
+    <string name="cd_size_m">Medium stamp</string>
+    <string name="cd_size_l">Large stamp</string>
+    <string name="order_ymd">Y M D</string>
+    <string name="order_mdy">M D Y</string>
+    <string name="order_dmy">D M Y</string>
+    <string name="style_order">Date order</string>
+    <string name="style_time">Add the time</string>
+    <string name="style_time_body">Prints hours and minutes after the date.</string>
+    <string name="style_location">Keep location in the copy</string>
+    <string name="style_location_body">The copy keeps the camera data. Turn this off to leave out where the photo was taken.</string>
+    <plurals name="style_no_date_body">
+        <item quantity="one">%d photo has no date. Set one date for it, or leave it out.</item>
+        <item quantity="other">%d photos have no date. Set one date for them, or leave them out.</item>
+    </plurals>
+    <string name="style_no_date_set">Set a date</string>
+    <string name="style_no_date_change">Change</string>
+    <string name="style_no_date_skip">Leave out</string>
+    <string name="style_no_date_using">Stamped with %1$s</string>
+    <string name="style_no_date_skipping">These are left out of the batch</string>
+    <plurals name="style_unreadable_note">
+        <item quantity="one">%d photo can\'t be opened and is left out.</item>
+        <item quantity="other">%d photos can\'t be opened and are left out.</item>
+    </plurals>
+    <string name="style_lcd_label">TO STAMP</string>
+    <string name="cd_to_stamp">%1$d photos will be stamped</string>
+    <plurals name="action_stamp">
+        <item quantity="one">Stamp %d photo</item>
+        <item quantity="other">Stamp %d photos</item>
+    </plurals>
+    <string name="action_unlock_look">Unlock this look</string>
+    <string name="style_nothing">Nothing to stamp yet. Set a date for the photos with none, or add photos.</string>
+    <string name="ok">OK</string>
+    <string name="look_classic">Classic</string>
+    <string name="look_red">Red LED</string>
+    <string name="look_amber">Amber</string>
+    <string name="look_alpha">Month</string>
+    <string name="look_typed">Typed</string>
+    <string name="look_bloom">Bloom</string>
+    <string name="look_serif">Caption</string>
+    <string name="look_print">Lab print</string>
+    <string name="cd_look_selected">%1$s, selected</string>
+    <string name="cd_look_pro">%1$s, Pro look</string>
+    <string name="cd_preview">Preview of photo %1$d of %2$d with the stamp</string>
+
+    <!-- Progress (darkroom) -->
+    <string name="progress_kicker">DARKROOM</string>
+    <string name="progress_title">Stamping your photos</string>
+    <string name="progress_body">Copies go to Pictures / Date Stamp. You can leave the app; it keeps going.</string>
+    <string name="progress_lcd_label">DONE</string>
+    <string name="cd_progress">%1$d of %2$d photos stamped</string>
+    <string name="action_cancel">Stop</string>
+    <string name="progress_stopping">Stopping…</string>
+
+    <!-- Done -->
+    <plurals name="done_title">
+        <item quantity="one">%d photo stamped.</item>
+        <item quantity="other">%d photos stamped.</item>
+    </plurals>
+    <string name="done_none_title">No photos were stamped.</string>
+    <string name="done_saved_to">SAVED TO PICTURES / DATE STAMP</string>
+    <string name="done_stopped_kicker">STOPPED EARLY</string>
+    <plurals name="done_failed">
+        <item quantity="one">%d photo could not be stamped. It may have been moved or deleted.</item>
+        <item quantity="other">%d photos could not be stamped. They may have been moved or deleted.</item>
+    </plurals>
+    <plurals name="done_skipped">
+        <item quantity="one">%d photo was left out (no date, or it could not be opened).</item>
+        <item quantity="other">%d photos were left out (no date, or they could not be opened).</item>
+    </plurals>
+    <string name="action_share">Share</string>
+    <string name="action_open_gallery">Open in gallery</string>
+    <string name="action_new_batch">Stamp a new batch</string>
+    <string name="share_chooser">Share stamped photos</string>
+    <string name="msg_no_gallery">No app on this phone can open the photo.</string>
+    <string name="done_pro_row">Remove ads and unlock 3 more looks with Pro.</string>
+    <string name="cd_output">Stamped photo %1$d</string>
+
+    <!-- Pro -->
+    <string name="pro_title">Date Stamp Pro</string>
+    <string name="pro_body">One payment. Yours on every phone signed in to the same Google account.</string>
+    <string name="pro_point_ads">No ads, anywhere in the app</string>
+    <string name="pro_point_looks">Three more looks: Bloom, Caption and Lab print</string>
+    <string name="pro_point_support">Supports a small independent developer</string>
+    <string name="pro_buy">Unlock for %1$s</string>
+    <string name="pro_buy_loading">Unlock Pro</string>
+    <string name="pro_restore">Restore purchase</string>
+    <string name="pro_owned">Pro is unlocked. Thank you.</string>
+    <string name="pro_unavailable">Google Play billing is not available on this phone right now.</string>
+    <string name="msg_pro_restored">Pro restored.</string>
+    <string name="msg_pro_none">No purchase found for this Google account.</string>
+    <string name="msg_pro_thanks">Pro unlocked. Thank you.</string>
+    <string name="msg_pro_pending">Payment pending. Pro unlocks when Google Play confirms it.</string>
+    <string name="pro_kicker">ONE-TIME UNLOCK</string>
+
+    <!-- Ads -->
+    <string name="ad_label">AD</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel">Stamping</string>
+    <string name="notif_channel_body">Shows progress while photos are being stamped.</string>
+    <string name="notif_result_channel">Finished batches</string>
+    <string name="notif_running">Stamping %1$d of %2$d</string>
+    <string name="notif_preparing">Getting ready…</string>
+    <plurals name="notif_done">
+        <item quantity="one">%d photo stamped</item>
+        <item quantity="other">%d photos stamped</item>
+    </plurals>
+    <string name="notif_done_body">Saved to Pictures / Date Stamp</string>
+    <string name="notif_stopped">Stamping stopped</string>
+
+    <!-- Done, more -->
+    <string name="done_kicker">DEVELOPED</string>
+    <string name="cd_open_output">Open stamped photo %1$d</string>
+    <string name="msg_no_share">No app on this phone can share these photos.</string>
 </resources>

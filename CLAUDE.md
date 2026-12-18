@@ -1,39 +1,42 @@
 # Date Stamp — notes for agents
 
-Kotlin + Jetpack Compose, single activity, minSdk 26, target/compile 36, package `com.luminalabs.datestamp`.
-Versions mirror VibeCut (`asgharas/capcut-clone`): AGP 8.13, Kotlin 2.2.20, Compose BOM 2025.06.01.
+Kotlin + Jetpack Compose, single activity, minSdk 29, target/compile 36, package `com.luminalabs.datestamp`.
+Versions mirror VibeCut (`asgharas/capcut-clone`): AGP 8.13, Kotlin 2.2.20, Compose BOM 2025.06.01,
+Billing 8.0.0, play-services-ads 23.6.0 (UMP comes with it).
 
 ## Rules
 - Commits are authored as Asghar only. No co-author or tool attribution lines.
-- All processing on the device. No network permission, no uploads.
+- Stamping and date reading run on the device. INTERNET is for ads and Play Billing only.
 - Never change the user's original photos. Output is a new copy saved through MediaStore.
-- Ads: at most 1–2 placements, never before or during the main action. One-time Pro, low price.
+- Ads: exactly 2 placements (MREC on the progress screen, banner at the foot of the done screen).
+  No interstitials, nothing on the grid or look picker, none for Pro. One-time Pro, low price.
+
+## Design
+"Light table / contact sheet": warm paper ground with grain, black film strips with sprocket
+holes, orange edge-print frame numbers, orange LED for the stamp and counters. Instrument Serif
+(italic) for headings, IBM Plex Mono caps for labels, system sans for body. One dark screen
+(progress, "darkroom"). Motion tokens in `ui/components/Motion.kt` (ease-out 0.23,1,0.32,1;
+120/180/280 ms; press scale 0.97). Do not drift to stock Material looks.
 
 ## Layout
-- `data/` — pure Kotlin logic, unit-tested on the JVM (no Android types except `PhotoDateReader`).
-  - `ExifDateParser` parses EXIF date strings defensively (placeholders, NULs, odd separators).
-  - `DateResolver` picks the date: DateTimeOriginal > DateTimeDigitized > DateTime (estimate) >
-    MediaStore DATE_TAKEN (estimate) > last-modified (estimate). EXIF stays camera-local time.
-  - `PhotoDateReader` reads EXIF via file descriptor (seekable, HEIC-safe), stream as fallback.
-  - `Selection` batch rules (100 max, dedupe, order kept). `LedDate` text for the DSEG7 font.
-- `ui/pick/` — screen 1. `PickViewModel` keeps the URI list in SavedStateHandle and takes
-  persistable read access for picker URIs (released on remove/clear).
-- `ui/components/LedDateText` — LED imprint with unlit "88" ghost segments and glow.
-- `ui/theme/` — dark warm "camera body" palette; LED orange is the only accent.
-
-## Photo input
-- System photo picker (no storage permission). Limit capped to `MediaStore.getPickImagesMaxLimit()`
-  where the system picker exists; single-photo contract when only 1 slot is left.
-- Share sheet: `SEND` / `SEND_MULTIPLE` `image/*`, handled in `onCreate` (fresh start only) and
-  via `addOnNewIntentListener` (singleTop).
-
-## Planned (next screens)
-- Styles: 6–8 film looks, position, size, colour. Preview on a real photo.
-- Stamping: full-resolution decode, bake EXIF orientation, draw stamp on Canvas, high-quality JPEG,
-  copy all EXIF to the output with Orientation reset to normal and new dimensions, save via
-  MediaStore (pattern from VibeCut `export/ExportService`). Foreground work for large batches.
-- Monetization: reuse VibeCut `monetize/` (Entitlements, Play Billing, ads with UMP consent).
+- `data/` — pure Kotlin, JVM-tested: EXIF date parsing, date choice (DateTimeOriginal >
+  Digitized > DateTime > MediaStore DATE_TAKEN > modified), batch rules (100 max), LED text.
+  `PhotoDateReader` is the Android reader.
+- `stamp/` — pure Kotlin, JVM-tested: looks and settings (`StampModel`), stamp text
+  (`StampText`), placement, frame geometry, decode budget, output names (`StampGeometry`).
+- `render/StampRenderer` — draws the stamp on a Bitmap. Used for the preview and the output.
+- `batch/` — `StampJob` (shared state: Idle / Running / Finished), `StampService` (foreground
+  service; type mediaProcessing on 35+, dataSync below; startForeground called directly, not via
+  ServiceCompat), `StampProcessor` (ImageDecoder full-res decode with heap budget, JPEG 95,
+  EXIF copy with Orientation reset and new size, GPS only if kept, MediaStore IS_PENDING publish).
+- `monetize/` — `Entitlements` (cached Pro flag), `PlayBilling` (product `datestamp_pro`),
+  `Ads` (UMP consent, then MobileAds; `AdBanner`, `AdRect` composables).
+- `ui/App.kt` — shell. No nav library: StampJob state picks Progress/Done; otherwise Pick/Style.
+  Screen transitions keyed by screen order (progress updates do not re-animate).
+- `ui/pick`, `ui/style`, `ui/progress`, `ui/done`, `ui/pro` — the screens and the Pro sheet.
+- `settings/StampPrefs` — last-used look and options.
 
 ## Environment note
 The cloud workspace that wrote this could not reach Google Maven (dl.google.com), so the Android
-build was not compiled there. Only the `data/` logic was compiled and tested (plain JVM build).
+code was not compiled there. Only `data/` and `stamp/` were compiled and tested (plain JVM build).
+Compile on a machine with the Android SDK and fix anything the compiler finds.

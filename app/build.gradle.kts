@@ -6,18 +6,34 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Google's published AdMob sample ids (developers.google.com/admob/android/test-ads).
+val TEST_APP_ID = "ca-app-pub-3940256099942544~3347511713"
+val TEST_BANNER_UNIT = "ca-app-pub-3940256099942544/6300978111"
+
+fun prop(name: String, fallback: String): String =
+    (project.findProperty(name) as String?)?.takeIf { it.isNotBlank() } ?: fallback
+
 android {
     namespace = "com.luminalabs.datestamp"
     compileSdk = 36
 
     defaultConfig {
         applicationId = "com.luminalabs.datestamp"
-        // 26 = Android 8.0: java.time without desugaring, adaptive icons only.
-        minSdk = 26
+        // 29 = Android 10: saving to Pictures/ through MediaStore needs no storage permission
+        // on every supported phone (same floor as VibeCut).
+        minSdk = 29
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // AdMob ids. Set admobAppId, admobBannerUnit and admobRectUnit in
+        // ~/.gradle/gradle.properties (or this project's gradle.properties) once the AdMob
+        // app exists. Until then the app uses Google's published test ids, which never pay
+        // and never count as invalid traffic.
+        manifestPlaceholders["admobAppId"] = prop("admobAppId", TEST_APP_ID)
+        buildConfigField("String", "ADMOB_BANNER_UNIT", "\"${prop("admobBannerUnit", TEST_BANNER_UNIT)}\"")
+        buildConfigField("String", "ADMOB_RECT_UNIT", "\"${prop("admobRectUnit", TEST_BANNER_UNIT)}\"")
     }
 
     // Upload key stays out of git (keystore.properties + upload/), same as VibeCut.
@@ -37,6 +53,12 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Debug builds always show test ads, even with real ids set: clicks on your own
+            // live ads during testing can get the AdMob account suspended.
+            buildConfigField("String", "ADMOB_BANNER_UNIT", "\"$TEST_BANNER_UNIT\"")
+            buildConfigField("String", "ADMOB_RECT_UNIT", "\"$TEST_BANNER_UNIT\"")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -53,6 +75,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
@@ -74,6 +97,8 @@ dependencies {
     implementation(libs.androidx.exifinterface)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
+    implementation(libs.billing.ktx)
+    implementation(libs.play.services.ads)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
 }
