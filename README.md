@@ -38,7 +38,7 @@ Unit tests (date logic, stamp text and layout): `./gradlew :app:testDebugUnitTes
 
 ## Icon
 
-The launcher icon is an adaptive icon in `app/src/main/res/drawable/ic_launcher_*.xml`: a dusk photo (background), the orange LED date `'98` inside digicam viewfinder marks (foreground), and a one-colour version for themed icons (monochrome). `store/icon/play_icon_512.png` is the 512 x 512 Play Store icon. All of them come from `store/icon/make_icon.py`; change the shapes there and run it again.
+"Stamped print": a dusk photo print, tilted, with the orange LED date `'98` burned into its corner. The launcher icon is an adaptive icon made of PNG layers in `app/src/main/res/mipmap-*/ic_launcher_{background,foreground,monochrome}.png` (PNG because the date's glow needs a real blur, which vector drawables cannot draw). The monochrome layer (frame, sun and a bold date) is for themed icons. `store/icon/play_icon_512.png` is the 512 x 512 Play Store icon. All of them come from `store/icon/make_icon.py` (needs `cairosvg` and Pillow): change the design there and run it again from the repo root.
 
 ## Before release (owner's steps)
 

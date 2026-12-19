@@ -1,179 +1,111 @@
-"""Run: python3 store/icon/make_icon.py <out dir> (needs pip install cairosvg).
-Builds the launcher icon: SVG previews, Play PNG and Android vector drawables from one shape list."""
-import math, sys, os
-OUT = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/icon-gen/out'
-os.makedirs(OUT, exist_ok=True)
+"""
+Builds the Dateback icon ("Stamped print"): a dusk photo print, tilted, with the orange
+LED date burned into its corner.
 
-ORANGE = '#FF8A2B'
-# ---- 7-segment geometry (slanted, DSEG-like) -------------------------------------------
-SLANT = math.tan(math.radians(8))
-def seg_polys(x, y, w, h, t, g=0.9):
-    """Hexagon segments of one digit cell, top-left (x,y). Returns dict name->points."""
-    m = y + h / 2
-    def hseg(cy, x0, x1):
-        return [(x0 + g, cy), (x0 + g + t / 2, cy - t / 2), (x1 - g - t / 2, cy - t / 2), (x1 - g, cy), (x1 - g - t / 2, cy + t / 2), (x0 + g + t / 2, cy + t / 2)]
-    def vseg(cx, y0, y1):
-        return [(cx, y0 + g), (cx + t / 2, y0 + g + t / 2), (cx + t / 2, y1 - g - t / 2), (cx, y1 - g), (cx - t / 2, y1 - g - t / 2), (cx - t / 2, y0 + g + t / 2)]
-    L, R = x + t / 2, x + w - t / 2
-    T, B = y + t / 2, y + h - t / 2
-    s = {
-        'a': hseg(T, L, R), 'g': hseg(m, L, R), 'd': hseg(B, L, R),
-        'f': vseg(L, T, m), 'b': vseg(R, T, m), 'e': vseg(L, m, B), 'c': vseg(R, m, B),
-    }
-    # slant around the cell's vertical middle
-    def sl(p):
-        return (p[0] + (m - p[1]) * SLANT, p[1])
-    return {k: [sl(p) for p in v] for k, v in s.items()}
+Writes:
+  store/icon/play_icon_512.png                     Play listing icon (full bleed, 32-bit)
+  app/src/main/res/mipmap-*/ic_launcher_*.png      adaptive icon layers per density
+Run from the repo root: python3 store/icon/make_icon.py   (needs cairosvg and Pillow)
+"""
+import math, os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from seg import *
 
-DIGITS = {'9': 'abcdfg', '8': 'abcdefg'}
-def path_of(points):
-    return 'M' + ' L'.join(f'{px:.2f},{py:.2f}' for px, py in points) + ' Z'
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 
-W, H, T = 18.5, 33.0, 5.0
-GAP = 4.5
-TICK_W = 4.6
-total = TICK_W + 3.4 + W + GAP + W
-x0 = 54 - total / 2 - 0.5
-y0 = 54 - H / 2 + 2.0
-lit, ghost = [], []
-# year tick: a slanted bar, top-left
-tx, ty = x0, y0
-tk = 11.0
-mid = y0 + H / 2
-def _sl(px, py):
-    return (px + (mid - py) * SLANT * 1.9, py)
-tick = [_sl(tx + 0.6, ty + 0.9), _sl(tx + TICK_W, ty + 0.9), _sl(tx + TICK_W - 1.6, ty + tk), _sl(tx + 0.6, ty + tk)]
-lit.append(path_of(tick))
-cx = x0 + TICK_W + 3.4
-for ch in "98":
-    segs = seg_polys(cx, y0, W, H, T)
-    for k, pts in segs.items():
-        (lit if k in DIGITS[ch] else ghost).append(path_of(pts))
-    cx += W + GAP
-LIT = ' '.join(lit)
-GHOST = ' '.join(ghost)
+def date_polys(x, y, h, t, tc=None):
+    w = h*0.56
+    polys = [] if tc else tick(x, y, t*0.62, h*0.30)
+    gx = x + t*1.25
+    for ch in '98':
+        polys += digit_polys(ch, gx, y, w, h, t, tc=tc, gap=t*0.22)
+        gx += w + t*1.6
+    return polys
 
-# viewfinder corner brackets (digicam screen OSD)
-def brackets(a=30.5, b=77.5, l=7.5):
-    return [
-        f'M{a},{a + l} L{a},{a} L{a + l},{a}',
-        f'M{b - l},{a} L{b},{a} L{b},{a + l}',
-        f'M{a},{b - l} L{a},{b} L{a + l},{b}',
-        f'M{b - l},{b} L{b},{b} L{b},{b - l}',
-    ]
-BR = ' '.join(brackets())
+def background():
+    return render('''
+<rect width="512" height="512" fill="url(#bg)"/>
+<circle cx="380" cy="420" r="300" fill="url(#warm)"/>''', '''
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E1A22"/><stop offset="1" stop-color="#0C0A09"/></linearGradient>
+<radialGradient id="warm"><stop offset="0" stop-color="#FF7A1A" stop-opacity="0.22"/><stop offset="1" stop-color="#FF7A1A" stop-opacity="0"/></radialGradient>''')
 
-HILLS = 'M0,84 C14,79 24,77 36,79.5 C48,82 56,76.5 70,75.5 C84,74.6 96,78.5 108,80.5 L108,108 L0,108 Z'
+cx, cy, W, H = 256, 250, 336, 376
+x0, y0 = cx - W/2, cy - H/2
+border = 20
+px0, py0, pw, ph = x0+border, y0+border, W-2*border, H-2*border
+ROT = -7
+rot = f'rotate({ROT} {cx} {cy})'
 
-# ---- layers as (kind, data) ------------------------------------------------------------
-background = [
-    ('rect_lin', dict(stops=[(0, '#FF221A2B'), (0.55, '#FF2B1C24'), (1, '#FF120E0D')], y0=0, y1=108)),
-    ('ellipse_rad', dict(cx=50, cy=82, r=52, stops=[(0, '#E6C9622E'), (0.35, '#8A9A4128'), (0.7, '#2E4A2230'), (1, '#00000000')])),
-    ('path', dict(d=HILLS, fill='#FF0D0B0A')),
-]
-foreground = [
-    ('ellipse_rad', dict(cx=54, cy=56, r=32, stops=[(0, '#73FF7A1F'), (0.5, '#2EFF7A1F'), (1, '#00FF7A1F')])),
-    ('path', dict(d=LIT, fill='#00000000', stroke='#26FF8A2B', sw=6.5)),
-    ('path', dict(d=GHOST, fill='#1FFF8A2B')),
-    ('path', dict(d=LIT, fill='#00000000', stroke='#4DFF8A2B', sw=3.2)),
-    ('path', dict(d=LIT, fill='#FFFF8A2B')),
-    ('path', dict(d=LIT, fill='#00000000', stroke='#80FFC58A', sw=0.9, inner=True)),
-    ('path', dict(d=BR, fill='#00000000', stroke='#E6F2EEE6', sw=2.4, cap='round')),
-]
-mono = [
-    ('path', dict(d=LIT, fill='#FFFFFFFF')),
-    ('path', dict(d=BR, fill='#00000000', stroke='#FFFFFFFF', sw=2.4, cap='round')),
-]
+def rot_pts(polys):
+    a = math.radians(ROT); c, s = math.cos(a), math.sin(a)
+    return [[(cx + (x-cx)*c - (y-cy)*s, cy + (x-cx)*s + (y-cy)*c) for x, y in p] for p in polys]
 
-def argb_to_svg(c):
-    a = int(c[1:3], 16) / 255
-    return '#' + c[3:], a
+H_D, T_D = 108, 14
+DX, DY = px0 + pw - 2*(H_D*0.56) - T_D*3.2 - 30, py0 + ph - H_D - 26
 
-def svg_layer(shapes, gid):
-    defs, body = [], []
-    for i, (kind, d) in enumerate(shapes):
-        if kind in ('rect_lin', 'ellipse_rad'):
-            gidn = f'{gid}{i}'
-            stops = ''.join(f'<stop offset="{o}" stop-color="{argb_to_svg(c)[0]}" stop-opacity="{argb_to_svg(c)[1]:.3f}"/>' for o, c in d['stops'])
-            if kind == 'rect_lin':
-                defs.append(f'<linearGradient id="{gidn}" gradientUnits="userSpaceOnUse" x1="0" y1="{d["y0"]}" x2="0" y2="{d["y1"]}">{stops}</linearGradient>')
-                body.append(f'<rect width="108" height="108" fill="url(#{gidn})"/>')
-            else:
-                defs.append(f'<radialGradient id="{gidn}" gradientUnits="userSpaceOnUse" cx="{d["cx"]}" cy="{d["cy"]}" r="{d["r"]}">{stops}</radialGradient>')
-                body.append(f'<circle cx="{d["cx"]}" cy="{d["cy"]}" r="{d["r"]}" fill="url(#{gidn})"/>')
-        else:
-            fc, fa = argb_to_svg(d['fill'])
-            attrs = f'd="{d["d"]}" fill="{fc}" fill-opacity="{fa:.3f}"'
-            if 'stroke' in d:
-                sc, sa = argb_to_svg(d['stroke'])
-                attrs += f' stroke="{sc}" stroke-opacity="{sa:.3f}" stroke-width="{d["sw"]}" stroke-linejoin="round" stroke-linecap="{d.get("cap", "butt")}"'
-            body.append(f'<path {attrs}/>')
-    return '<defs>' + ''.join(defs) + '</defs>' + ''.join(body)
+def foreground():
+    """The print with its shadow and the lit date, on a clear layer."""
+    shadow = glow(render(f'<g transform="{rot}"><rect x="{x0}" y="{y0+14}" width="{W}" height="{H}" rx="10" fill="#000" fill-opacity="0.75"/></g>'), 16)
+    stars = ''.join(f'<circle cx="{px0+pw*x}" cy="{py0+ph*y}" r="{r}" fill="#FFF6E6" fill-opacity="{o}"/>' for x, y, r, o in
+                    [(0.18,0.12,1.6,0.8),(0.42,0.07,1.2,0.6),(0.7,0.16,1.8,0.85),(0.86,0.08,1.2,0.55),(0.58,0.26,1.1,0.5),(0.12,0.3,1.1,0.45),(0.9,0.33,1.3,0.5)])
+    printl = render(f'''
+<g transform="{rot}">
+  <rect x="{x0}" y="{y0}" width="{W}" height="{H}" rx="10" fill="url(#paper)"/>
+  <clipPath id="ph"><rect x="{px0}" y="{py0}" width="{pw}" height="{ph}" rx="3"/></clipPath>
+  <g clip-path="url(#ph)">
+    <rect x="{px0}" y="{py0}" width="{pw}" height="{ph}" fill="url(#sky)"/>
+    {stars}
+    <circle cx="{px0+pw*0.34}" cy="{py0+ph*0.58}" r="58" fill="url(#sun)"/>
+    <path d="M{px0} {py0+ph*0.66} C {px0+pw*0.18} {py0+ph*0.57}, {px0+pw*0.36} {py0+ph*0.62}, {px0+pw*0.52} {py0+ph*0.60} S {px0+pw*0.86} {py0+ph*0.52}, {px0+pw} {py0+ph*0.57} L {px0+pw} {py0+ph} L {px0} {py0+ph} Z" fill="#2A1A22"/>
+    <path d="M{px0} {py0+ph*0.76} C {px0+pw*0.3} {py0+ph*0.68}, {px0+pw*0.6} {py0+ph*0.80}, {px0+pw} {py0+ph*0.70} L {px0+pw} {py0+ph} L {px0} {py0+ph} Z" fill="#140D10"/>
+    <rect x="{px0}" y="{py0}" width="{pw}" height="{ph}" fill="url(#vig)"/>
+  </g>
+  <rect x="{px0}" y="{py0}" width="{pw}" height="{ph}" rx="3" fill="none" stroke="#000" stroke-opacity="0.18" stroke-width="2"/>
+</g>''', '''
+<linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF7EF"/><stop offset="1" stop-color="#E9E2D4"/></linearGradient>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2D3570"/><stop offset="0.38" stop-color="#7A4A86"/><stop offset="0.6" stop-color="#E8795A"/><stop offset="0.75" stop-color="#F6B76A"/></linearGradient>
+<radialGradient id="sun"><stop offset="0" stop-color="#FFF1C9"/><stop offset="0.45" stop-color="#FFD08A"/><stop offset="1" stop-color="#FFB060" stop-opacity="0"/></radialGradient>
+<radialGradient id="vig" cx="0.5" cy="0.45" r="0.75"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></radialGradient>''')
+    lit = rot_pts(date_polys(DX, DY, H_D, T_D))
+    core = rot_pts(date_polys(DX, DY, H_D, T_D, tc=T_D*0.5))
+    clear = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    leds = comp(clear, *led_layers(lit, core))
+    # The date glow stays on the print: clip it to the print's outline.
+    mask = render(f'<g transform="{rot}"><rect x="{x0}" y="{y0}" width="{W}" height="{H}" rx="10" fill="#fff"/></g>').getchannel('A')
+    leds.putalpha(ImageChops.multiply(leds.getchannel('A'), mask))
+    return comp(clear, shadow, printl, leds)
 
-def svg(layers, size=108, mask=None):
-    inner = ''.join(svg_layer(l, f'g{j}_') for j, l in enumerate(layers))
-    clip = ''
-    if mask == 'circle':
-        clip = '<clipPath id="m"><circle cx="54" cy="54" r="36"/></clipPath>'
-        inner = f'<g clip-path="url(#m)">{inner}</g>'
-        vb = '18 18 72 72'
-    elif mask == 'squircle':
-        clip = '<clipPath id="m"><rect x="18" y="18" width="72" height="72" rx="22"/></clipPath>'
-        inner = f'<g clip-path="url(#m)">{inner}</g>'
-        vb = '18 18 72 72'
-    else:
-        vb = '0 0 108 108'
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="{vb}"><defs>{clip}</defs>{inner}</svg>'
+def monochrome():
+    """One-colour layer for themed icons: the print's frame, the sun and a bold date."""
+    h, t = H_D*1.38, T_D*1.6
+    x, y = px0 + pw - 2*(h*0.56) - t*3.2 - 14, py0 + ph - h - 18
+    lit = rot_pts(date_polys(x, y, h, t))
+    return render(f'''
+<g transform="{rot}">
+  <rect x="{x0+12}" y="{y0+12}" width="{W-24}" height="{H-24}" rx="14" fill="none" stroke="#fff" stroke-width="24"/>
+  <circle cx="{px0+pw*0.28}" cy="{py0+ph*0.30}" r="34" fill="#fff"/>
+</g>{poly_svg(lit, "#fff")}''')
 
-def vd_layer(shapes):
-    out = []
-    for kind, d in shapes:
-        if kind in ('rect_lin', 'ellipse_rad'):
-            items = ''.join(f'\n                    <item android:color="{c}" android:offset="{o}" />' for o, c in d['stops'])
-            if kind == 'rect_lin':
-                pd = 'M0,0 L108,0 L108,108 L0,108 Z'
-                grad = f'<gradient android:type="linear" android:startX="0" android:startY="{d["y0"]}" android:endX="0" android:endY="{d["y1"]}">{items}\n                </gradient>'
-            else:
-                cx, cy, r = d['cx'], d['cy'], d['r']
-                pd = f'M{cx - r},{cy} a{r},{r} 0 1,0 {2 * r},0 a{r},{r} 0 1,0 {-2 * r},0 Z'
-                grad = f'<gradient android:type="radial" android:centerX="{cx}" android:centerY="{cy}" android:gradientRadius="{r}">{items}\n                </gradient>'
-            out.append(f'''    <path android:pathData="{pd}">
-        <aapt:attr name="android:fillColor">
-                {grad}
-        </aapt:attr>
-    </path>''')
-        else:
-            a = [f'android:pathData="{d["d"]}"']
-            if d['fill'] != '#00000000':
-                a.append(f'android:fillColor="{d["fill"]}"')
-            if 'stroke' in d:
-                a += [f'android:strokeColor="{d["stroke"]}"', f'android:strokeWidth="{d["sw"]}"', 'android:strokeLineJoin="round"', f'android:strokeLineCap="{d.get("cap", "butt")}"']
-            out.append('    <path\n        ' + '\n        '.join(a) + ' />')
-    return '\n'.join(out)
+def scaled(layer, k):
+    """Shrink a 512 layer about its centre, for the adaptive icon's safe zone."""
+    n = round(S*k)
+    small = layer.resize((n, n), Image.LANCZOS)
+    out = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    out.alpha_composite(small, ((S-n)//2, (S-n)//2))
+    return out
 
-def vd(shapes, comment):
-    return f'''<?xml version="1.0" encoding="utf-8"?>
-<!-- {comment} -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-{vd_layer(shapes)}
-</vector>
-'''
-
-import cairosvg
-cairosvg.svg2png(bytestring=svg([background, foreground], 432).encode(), write_to=f'{OUT}/full.png')
-for m in ('circle', 'squircle'):
-    for s in (48, 96, 192):
-        cairosvg.svg2png(bytestring=svg([background, foreground], s, m).encode(), write_to=f'{OUT}/{m}_{s}.png')
-cairosvg.svg2png(bytestring=svg([mono], 192, 'circle').encode(), write_to=f'{OUT}/mono.png', background_color='#3A5A40')
-# Play icon: full bleed square, 512 px (Play applies its own corner mask).
-play = f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="18 18 72 72">' + svg_layer(background, 'pb') + svg_layer(foreground, 'pf') + '</svg>'
-cairosvg.svg2png(bytestring=play.encode(), write_to=f'{OUT}/play_icon_512.png')
-open(f'{OUT}/ic_launcher_background.xml', 'w').write(vd(background, 'A dusk photo: warm sky over dark hills, the scene the date is burned into.'))
-open(f'{OUT}/ic_launcher_foreground.xml', 'w').write(vd(foreground, "The orange LED date of a film camera's date back ('98), inside a digicam viewfinder's corner marks."))
-open(f'{OUT}/ic_launcher_monochrome.xml', 'w').write(vd(mono, 'Themed icon: the date and the viewfinder marks in one colour.'))
-print('ok')
+if __name__ == '__main__':
+    bg, fg = background(), foreground()
+    play = comp(bg, fg).convert('RGBA')
+    play.save(os.path.join(ROOT, 'store/icon/play_icon_512.png'))
+    # Adaptive layers are 108 dp; launchers show about the middle 72 dp, so the print
+    # is shrunk until its corners sit inside that circle.
+    K = 0.6
+    fg_a, mono_a = scaled(fg, K), scaled(monochrome(), K)
+    big = 432 * 2  # supersample, then step down per density
+    for dpi, px in {'mdpi': 108, 'hdpi': 162, 'xhdpi': 216, 'xxhdpi': 324, 'xxxhdpi': 432}.items():
+        d = os.path.join(ROOT, f'app/src/main/res/mipmap-{dpi}')
+        os.makedirs(d, exist_ok=True)
+        for name, layer in (('background', bg), ('foreground', fg_a), ('monochrome', mono_a)):
+            layer.resize((px, px), Image.LANCZOS).save(os.path.join(d, f'ic_launcher_{name}.png'), optimize=True)
+    print('ok')
