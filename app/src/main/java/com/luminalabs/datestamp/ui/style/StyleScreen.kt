@@ -88,6 +88,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -241,35 +242,44 @@ fun StyleScreen(
                 .weight(1f)
                 .fillMaxWidth(),
         ) { current ->
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-            ) {
-                when (current) {
-                    EditorTab.CAMERA -> CameraPanel(
-                        settings = settings,
-                        isPro = isPro,
-                        onPick = { look -> update { it.withLook(look) } },
-                        onOpenShelf = { shelfOpen = true },
-                    )
-                    EditorTab.STAMP -> StampPanel(settings, isPro, update)
-                    EditorTab.FRAME -> FramePanel(settings, isPro) { f -> update { it.copy(frame = f) } }
-                    EditorTab.COPY -> CopyPanel(
-                        settings = settings,
-                        missing = missing,
-                        unreadable = unreadable,
-                        manualDate = manualDate,
-                        nothing = items.isEmpty(),
-                        onSetDate = { askDate = true },
-                        onSkipDate = { viewModel.setManualDate(null) },
-                        onKeepLocation = { v -> update { it.copy(keepLocation = v) } },
-                    )
+            // The panel's controls fill at least the visible area, so the banner at its end
+            // starts below the fold: it comes into view only when someone scrolls past every
+            // control, and never shows half-cut just above the Stamp key.
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val viewport = maxHeight
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = PANEL_PADDING),
+                ) {
+                    Column(Modifier.heightIn(min = (viewport - PANEL_PADDING * 2).coerceAtLeast(0.dp))) {
+                        when (current) {
+                            EditorTab.CAMERA -> CameraPanel(
+                                settings = settings,
+                                isPro = isPro,
+                                onPick = { look -> update { it.withLook(look) } },
+                                onOpenShelf = { shelfOpen = true },
+                            )
+                            EditorTab.STAMP -> StampPanel(settings, isPro, update)
+                            EditorTab.FRAME -> FramePanel(settings, isPro) { f -> update { it.copy(frame = f) } }
+                            EditorTab.COPY -> CopyPanel(
+                                settings = settings,
+                                missing = missing,
+                                unreadable = unreadable,
+                                manualDate = manualDate,
+                                nothing = items.isEmpty(),
+                                onSetDate = { askDate = true },
+                                onSkipDate = { viewModel.setManualDate(null) },
+                                onKeepLocation = { v -> update { it.copy(keepLocation = v) } },
+                            )
+                        }
+                    }
+                    // Ad spot 2 of 2: at the very end of the panel, below the fold and a gap, so it
+                    // never sits next to a control. Only after the first saved batch; never for Pro.
+                    // The bottom gap keeps it clear of the Stamp dock when scrolled to the end.
+                    AdBanner(BannerSpot.EDITOR, Modifier.padding(top = 24.dp, bottom = 16.dp))
                 }
-                // Ad spot 2 of 2: at the very end of the panel, under a rule and a gap, so
-                // it never sits next to a control. Only after the first saved batch; never for Pro.
-                AdBanner(BannerSpot.EDITOR, Modifier.padding(top = 40.dp, bottom = 8.dp))
             }
         }
 
@@ -302,6 +312,9 @@ fun StyleScreen(
         )
     }
 }
+
+/** Vertical padding of an editor panel; the banner sits below one full panel of controls. */
+private val PANEL_PADDING = 14.dp
 
 private enum class EditorTab(val label: Int) {
     CAMERA(R.string.tab_camera),
@@ -831,18 +844,29 @@ private fun FaceRow(settings: StampSettings, isPro: Boolean, onSelect: (StampFon
                     contentAlignment = Alignment.Center,
                 ) {
                     StampSample(settings.copy(font = font).onScreen(), fontSize = 13.sp)
-                    if (font.pro && !isPro) ProChip(Modifier.align(Alignment.TopEnd), text = "P")
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    name.uppercase(),
-                    fontFamily = BodyCapsFamily,
-                    fontSize = 9.sp,
-                    letterSpacing = 0.08.em,
-                    color = if (selected) Palette.Osd else Palette.EngraveMid,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // The Pro mark sits beside the name, never on the sample, so the whole date
+                // stays readable. Every key keeps the same label height, with or without it.
+                Row(
+                    Modifier.heightIn(min = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        name.uppercase(),
+                        fontFamily = BodyCapsFamily,
+                        fontSize = 9.sp,
+                        letterSpacing = 0.08.em,
+                        color = if (selected) Palette.Osd else Palette.EngraveMid,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (font.pro && !isPro) {
+                        Spacer(Modifier.width(5.dp))
+                        ProChip(text = "P")
+                    }
+                }
             }
         }
     }

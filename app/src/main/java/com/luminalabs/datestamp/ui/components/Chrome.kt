@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -51,11 +52,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -64,6 +68,7 @@ import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.luminalabs.datestamp.R
+import com.luminalabs.datestamp.data.TextFit
 import com.luminalabs.datestamp.ui.theme.BodyCapsFamily
 import com.luminalabs.datestamp.ui.theme.EngravedLabel
 import com.luminalabs.datestamp.ui.theme.Palette
@@ -97,21 +102,14 @@ fun BodyTopBar(
             Spacer(Modifier.width(10.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(
-                text = title.uppercase(),
-                fontFamily = BodyCapsFamily,
-                fontSize = 17.sp,
-                letterSpacing = 0.16.em,
-                color = Palette.Engrave,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
+            FitTitle(title.uppercase())
             if (sub != null) {
+                // Two lines at most: on a narrow phone with large text the line wraps
+                // instead of losing its end ("SAVED TO PICTURES / DATE...").
                 Text(
                     text = sub,
                     style = EngravedLabel.copy(fontSize = 9.sp),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -123,6 +121,50 @@ fun BodyTopBar(
         )
     }
 }
+
+/**
+ * The engraved model name, on one line. When the full name does not fit (a narrow phone,
+ * a large font size), it steps down in size until it does, rather than being cut short;
+ * only below [TITLE_MIN_SP] does it end with an ellipsis.
+ */
+@Composable
+private fun FitTitle(text: String) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val available = constraints.maxWidth
+        val size = remember(text, available, density, measurer) {
+            TextFit.largestFitting(available, TITLE_MAX_SP, TITLE_MIN_SP, TITLE_STEP_SP) { candidate ->
+                measurer.measure(
+                    text = text,
+                    style = titleStyle(candidate),
+                    softWrap = false,
+                    maxLines = 1,
+                    density = density,
+                ).size.width
+            }
+        }
+        Text(
+            text = text,
+            style = titleStyle(size),
+            color = Palette.Engrave,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+private fun titleStyle(size: Float) = TextStyle(
+    fontFamily = BodyCapsFamily,
+    fontSize = size.sp,
+    letterSpacing = 0.16.em,
+)
+
+private const val TITLE_MAX_SP = 17f
+private const val TITLE_MIN_SP = 11f
+private const val TITLE_STEP_SP = 0.5f
 
 // ---- Dock ---------------------------------------------------------------------------------
 
