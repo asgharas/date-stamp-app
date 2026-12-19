@@ -1,4 +1,6 @@
-# Date Stamp (working name)
+# Dateback
+
+Play title: **Dateback: Date Stamp on Photos** (30 characters, the Play limit). Package id stays `com.luminalabs.datestamp`.
 
 Android app by Lumina Labs. Puts the real taken-date on photos the user already has,
 in the style of a film camera's date back. Stamping runs on the phone; photos are never uploaded.
@@ -8,7 +10,7 @@ in the style of a film camera's date back. Stamping runs on the phone; photos ar
 The app looks and works like a 2000s compact digital camera: aluminium body, LCD screen,
 knobs with a click.
 
-1. **Photos**: pick up to 100 photos (system photo picker or "Share to Date Stamp").
+1. **Photos**: pick up to 100 photos (system photo picker or "Share to Dateback").
    Each photo shows the date that will be stamped, and flags estimated or missing dates.
 2. **Editor**: a live preview on the user's own photos, drawn by the same renderer
    that makes the final file (A/B shows the photo without the stamp), and four tabs:
@@ -26,7 +28,7 @@ knobs with a click.
 3. **Progress**: the batch runs in a foreground service (keeps going if the user leaves).
 4. **Done**: the stamped copies, with Share and Open in gallery.
 
-Copies are saved as new JPEGs in `Pictures/Date Stamp`. Originals are only read.
+Copies are saved as new JPEGs in `Pictures/Dateback`. Originals are only read.
 
 ## Build
 

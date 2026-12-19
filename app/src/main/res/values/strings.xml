@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Working name. Change here and in the store listing when the brand is final. -->
-    <string name="app_name">Date Stamp</string>
+    <string name="app_name">Dateback</string>
     <string name="share_target_label">Add date stamp</string>
 
     <!-- Empty state -->
     <string name="empty_title">Put the date on photos you already have</string>
-    <string name="empty_body">Pick photos from your gallery. Date Stamp reads the day each one was taken and stamps it on a copy.</string>
+    <string name="empty_body">Pick photos from your gallery. Dateback reads the day each one was taken and stamps it on a copy.</string>
     <string name="empty_action">Choose photos</string>
     <string name="empty_promise_limit">Up to 100 photos at a time</string>
     <string name="empty_promise_offline">Works offline. Nothing is uploaded.</string>
     <string name="empty_promise_originals">Your original photos are never changed</string>
-    <string name="empty_share_hint">You can also share photos to Date Stamp from your gallery.</string>
+    <string name="empty_share_hint">You can also share photos to Dateback from your gallery.</string>
 
     <!-- Selection -->
     <string name="selection_count">%1$d / %2$d</string>
@@ -97,7 +97,7 @@
     <string name="edge_cant_open">CAN\'T OPEN</string>
 
     <!-- Menu -->
-    <string name="menu_pro">Get Date Stamp Pro</string>
+    <string name="menu_pro">Get Dateback Pro</string>
     <string name="menu_restore">Restore purchase</string>
     <string name="menu_privacy">Privacy choices</string>
     <string name="menu_pro_owned">Pro is unlocked</string>
@@ -240,7 +240,7 @@
 
     <!-- Progress -->
     <string name="progress_title">Stamping your photos</string>
-    <string name="progress_body">Copies go to Pictures / Date Stamp. You can leave the app; it keeps going.</string>
+    <string name="progress_body">Copies go to Pictures / Dateback. You can leave the app; it keeps going.</string>
     <string name="progress_lcd_label">DONE</string>
     <plurals name="cd_progress">
         <item quantity="one">%1$d of %2$d photo stamped</item>
@@ -255,7 +255,7 @@
         <item quantity="other">%d photos stamped.</item>
     </plurals>
     <string name="done_none_title">No photos were stamped.</string>
-    <string name="done_saved_to">SAVED TO PICTURES / DATE STAMP</string>
+    <string name="done_saved_to">SAVED TO PICTURES / DATEBACK</string>
     <string name="done_stopped_kicker">STOPPED EARLY</string>
     <plurals name="done_failed">
         <item quantity="one">%d photo could not be stamped. It may have been moved or deleted.</item>
@@ -274,7 +274,7 @@
     <string name="cd_output">Stamped photo %1$d</string>
 
     <!-- Pro -->
-    <string name="pro_title">Date Stamp Pro</string>
+    <string name="pro_title">Dateback Pro</string>
     <string name="pro_body">One payment. Yours on every phone signed in to the same Google account.</string>
     <string name="pro_point_ads">No ads at all: no banners and no videos</string>
     <string name="pro_point_looks">10 more cameras, 9 more fonts, 8 colours plus any colour you mix, 3 effects and 3 frames</string>
@@ -303,7 +303,7 @@
         <item quantity="one">%d photo stamped</item>
         <item quantity="other">%d photos stamped</item>
     </plurals>
-    <string name="notif_done_body">Saved to Pictures / Date Stamp</string>
+    <string name="notif_done_body">Saved to Pictures / Dateback</string>
     <string name="notif_stopped">Stamping stopped</string>
 
     <!-- Done, more -->

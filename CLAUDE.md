@@ -1,4 +1,4 @@
-# Date Stamp — notes for agents
+# Dateback (date stamp app) — notes for agents
 
 Kotlin + Jetpack Compose, single activity, minSdk 29, target/compile 36, package `com.luminalabs.datestamp`.
 Versions mirror VibeCut (`asgharas/capcut-clone`): AGP 8.13, Kotlin 2.2.20, Compose BOM 2025.06.01,

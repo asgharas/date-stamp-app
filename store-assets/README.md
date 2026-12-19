@@ -1,4 +1,10 @@
-# Store assets: Date Stamp
+# Store assets: Dateback
+
+Play title: **Dateback: Date Stamp on Photos** (30 characters, the Play limit).
+
+The screenshots and videos below were made before the rename, so in-app text in them
+may still read "Date Stamp". The feature graphic shows "DATE STAMP" as its title and
+needs a remake with "DATEBACK". Retake any screenshot or video that shows the old name.
 
 Everything here was made from real recordings and screenshots of the debug build
 (0d093e3, with the new icon) on an Android 16 emulator (1080 x 2400), with the
@@ -31,7 +37,7 @@ No caption calls them free. Both video end cards say: "Pro looks unlock with Pro
 with one short video per batch."
 
 The photos in the intro slides and the feature graphic are real stamped copies
-from the app (Classic 98), pulled from Pictures/Date Stamp. The Instant print in the
+from the app (Classic 98), pulled from Pictures/Date Stamp (now Pictures/Dateback). The Instant print in the
 feature graphic is a crop of the app's own preview.
 
 ## Sources and licences

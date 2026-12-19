@@ -19,7 +19,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * Stamps one photo into a new JPEG in Pictures/Date Stamp. The original is only read.
+ * Stamps one photo into a new JPEG in Pictures/Dateback. The original is only read.
  *
  * Steps: decode at full resolution (ImageDecoder applies the EXIF rotation, so the copy
  * is upright and its orientation tag is reset), draw the stamp, encode JPEG at quality 95,
@@ -122,7 +122,7 @@ class StampProcessor(private val context: Context) {
     }.getOrNull()
 
     companion object {
-        const val FOLDER = "Date Stamp"
+        const val FOLDER = "Dateback"
         const val JPEG_QUALITY = 95
 
         /** Share of the heap one decoded photo may use (largeHeap on): ~44 MP on a 512 MB heap. */
