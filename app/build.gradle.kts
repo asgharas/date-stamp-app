@@ -59,6 +59,7 @@ android {
     }
     buildTypes {
         debug {
+            manifestPlaceholders["admobAppId"] = TEST_APP_ID
             // Debug builds always show test ads, even with real ids set: clicks on your own
             // live ads during testing can get the AdMob account suspended.
             buildConfigField("String", "ADMOB_BANNER_UNIT", "\"$TEST_BANNER_UNIT\"")
