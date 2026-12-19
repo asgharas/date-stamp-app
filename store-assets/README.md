@@ -37,8 +37,8 @@ Both video end cards say: "Pro looks unlock with Pro, or one short video per bat
 
 Both videos use the same nine scenes: stamped prints, then screen recordings of the app
 in a phone frame (picking photos, the date grid, the camera shelf, the size knob, inks,
-frames, stamping and the done screen), then an end card. Each scene moves (camera push,
-pan and tilt on the phone, word-by-word headline) and scenes change with slides and
+frames, stamping and the done screen), then an end card. Each scene moves (the phone slides in steady, the recording plays, the headline
+builds word by word) and scenes change with slides and
 wipes. Each headline stays fully on screen for at least 2.8 s.
 
 Voiceover, word for word the same as the on-screen text:
