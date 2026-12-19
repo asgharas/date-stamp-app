@@ -1,0 +1,15 @@
+{
+  "package": "com.luminalabs.datestamp",
+  "contactEmail": "labslumina@gmail.com",
+  "contactWebsite": "https://dateback.asgharas.dev",
+  "video": "",
+  "icon": "store/icon/play_icon_512.png",
+  "featureGraphic": "store-assets/feature-graphic-1024x500.png",
+  "screenshots": "store-assets/phone-screenshots",
+  "pro": {
+    "id": "datestamp_pro",
+    "usd": "1.99",
+    "title": "Dateback Pro",
+    "description": "Every camera look, font, colour, effect and frame, with no ads. One payment."
+  }
+}
