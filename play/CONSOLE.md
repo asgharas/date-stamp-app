@@ -19,7 +19,7 @@ Written 19 Dec 2026 from the code at the time. Check anything marked as a choice
 | Feature graphic | store-assets/feature-graphic-1024x500.png |
 | Phone screenshots | store-assets/phone-screenshots/ (8, in file order) |
 
-Notes: versionName is 0.1.0 (others are 1.0.0). Fine to ship; 1.0.0 reads better.
+Notes: versionName is 1.0.0 (versionCode 1), like the other four.
 
 ## Same for all 5 apps
 
